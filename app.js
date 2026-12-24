@@ -18,237 +18,316 @@ const translations = {
     ready: "Έτοιμη",
     listen: "🔊 Ακούστε",
     placeholder: "Γράψτε την ερώτησή σας…",
-    error: "Δεν μπορώ να συνδεθώ με την υπηρεσία AI."
+    error: "Δεν μπορώ να συνδεθώ με την υπηρεσία AI.",
+    images: "Φωτογραφίες και εικόνες",
+    sources: "Πηγές και αναφορές"
   },
   en: {
     thinking: "Kakoulou is thinking…",
     ready: "Ready",
     listen: "🔊 Listen",
     placeholder: "Type your question…",
-    error: "I can't connect to the AI service."
+    error: "I can't connect to the AI service.",
+    images: "Photos and images",
+    sources: "Sources and references"
   },
   zh: {
     thinking: "卡库卢正在思考…",
     ready: "准备就绪",
     listen: "🔊 收听",
     placeholder: "请输入您的问题…",
-    error: "无法连接到人工智能服务。"
+    error: "无法连接到人工智能服务。",
+    images: "照片和图片",
+    sources: "来源和参考资料"
   },
   ru: {
     thinking: "Какуло думает…",
     ready: "Готово",
     listen: "🔊 Слушать",
     placeholder: "Введите ваш вопрос…",
-    error: "Не удаётся подключиться к ИИ."
+    error: "Не удаётся подключиться к ИИ.",
+    images: "Фотографии и изображения",
+    sources: "Источники и ссылки"
   },
   uk: {
     thinking: "Какуло думає…",
     ready: "Готово",
     listen: "🔊 Слухати",
     placeholder: "Введіть своє запитання…",
-    error: "Не вдалося підключитися до ШІ."
+    error: "Не вдалося підключитися до ШІ.",
+    images: "Фотографії та зображення",
+    sources: "Джерела та посилання"
   },
   it: {
     thinking: "Kakoulou sta pensando…",
     ready: "Pronto",
     listen: "🔊 Ascolta",
     placeholder: "Scrivi la tua domanda…",
-    error: "Impossibile connettersi al servizio AI."
+    error: "Impossibile connettersi al servizio AI.",
+    images: "Foto e immagini",
+    sources: "Fonti e riferimenti"
   },
   es: {
     thinking: "Kakoulou está pensando…",
     ready: "Listo",
     listen: "🔊 Escuchar",
     placeholder: "Escribe tu pregunta…",
-    error: "No se puede conectar al servicio de IA."
+    error: "No se puede conectar al servicio de IA.",
+    images: "Fotos e imágenes",
+    sources: "Fuentes y referencias"
   }
 };
 
-/* Force the AI answer area to use a ChatGPT-style appearance. */
-const answerStyles = document.createElement("style");
+const visualStyles = document.createElement("style");
 
-answerStyles.textContent = `
+visualStyles.textContent = `
+.bubble.assistant {
+  background: #ffffff !important;
+  color: #202123 !important;
+  border: 1px solid #e5e5e5 !important;
+  border-radius: 17px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 22px !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.07) !important;
+  line-height: 1.7 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+.bubble.assistant h1,
+.bubble.assistant h2,
+.bubble.assistant h3,
+.bubble.assistant h4 {
+  color: #171717 !important;
+  line-height: 1.35 !important;
+  margin: 20px 0 10px !important;
+}
+
+.bubble.assistant p,
+.bubble.assistant li,
+.bubble.assistant strong,
+.bubble.assistant b,
+.bubble.assistant em {
+  color: #202123 !important;
+}
+
+.bubble.assistant p {
+  margin: 0 0 13px !important;
+}
+
+.bubble.assistant a {
+  color: #1769c2 !important;
+}
+
+.bubble.assistant ul,
+.bubble.assistant ol {
+  padding-left: 24px !important;
+  margin: 10px 0 18px !important;
+}
+
+.bubble.assistant li {
+  margin: 6px 0 !important;
+}
+
+.bubble.assistant .table-scroll {
+  width: 100% !important;
+  overflow-x: auto !important;
+  margin: 14px 0 !important;
+}
+
+.bubble.assistant table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background: white !important;
+}
+
+.bubble.assistant th {
+  background: #f2f3f5 !important;
+  color: #171717 !important;
+  border: 1px solid #dedede !important;
+  padding: 10px !important;
+  text-align: left !important;
+}
+
+.bubble.assistant td {
+  background: white !important;
+  color: #202123 !important;
+  border: 1px solid #dedede !important;
+  padding: 10px !important;
+  vertical-align: top !important;
+}
+
+.bubble.assistant .mobile-cell-label {
+  color: #555 !important;
+  font-weight: 700 !important;
+}
+
+.bubble.assistant .mobile-cell-value {
+  color: #202123 !important;
+}
+
+.kakoulou-image-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+}
+
+.kakoulou-gallery-title,
+.kakoulou-sources-title {
+  grid-column: 1 / -1;
+  color: #222 !important;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+
+.kakoulou-image-link {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #f5f5f5;
+  text-decoration: none !important;
+}
+
+.kakoulou-image-link img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #eeeeee;
+}
+
+.kakoulou-image-caption {
+  display: block;
+  padding: 8px;
+  color: #444 !important;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kakoulou-sources {
+  display: grid;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.kakoulou-source-card {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fafafa;
+  color: #202123 !important;
+  text-decoration: none !important;
+}
+
+.kakoulou-source-card strong {
+  display: block;
+  color: #1769c2 !important;
+  font-size: 14px;
+}
+
+.kakoulou-source-card small {
+  display: block;
+  margin-top: 4px;
+  color: #666 !important;
+  overflow-wrap: anywhere;
+}
+
+.bubble.assistant pre {
+  overflow-x: auto !important;
+  padding: 14px !important;
+  border-radius: 9px !important;
+  background: #f2f2f2 !important;
+  color: #111 !important;
+}
+
+.bubble.assistant code {
+  background: #eeeeee !important;
+  color: #222 !important;
+  padding: 2px 5px !important;
+}
+
+.bubble.assistant .speaker-button {
+  background: #f1f3f5 !important;
+  color: #222 !important;
+  border: 1px solid #ddd !important;
+}
+
+@media (max-width: 650px) {
   .bubble.assistant {
-    background: #ffffff !important;
-    color: #202123 !important;
-    border: 1px solid #e5e5e5 !important;
-    border-radius: 17px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 22px !important;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.08) !important;
-    line-height: 1.75 !important;
-    overflow-wrap: break-word !important;
-    word-break: normal !important;
-  }
-
-  .bubble.assistant p,
-  .bubble.assistant li,
-  .bubble.assistant h1,
-  .bubble.assistant h2,
-  .bubble.assistant h3,
-  .bubble.assistant h4,
-  .bubble.assistant strong,
-  .bubble.assistant b,
-  .bubble.assistant em,
-  .bubble.assistant blockquote {
-    color: #202123 !important;
-  }
-
-  .bubble.assistant h1,
-  .bubble.assistant h2,
-  .bubble.assistant h3 {
-    font-weight: 700 !important;
-    line-height: 1.4 !important;
-    margin: 20px 0 12px !important;
-  }
-
-  .bubble.assistant p {
-    margin: 0 0 15px !important;
-  }
-
-  .bubble.assistant a {
-    color: #1769c2 !important;
-  }
-
-  .bubble.assistant table,
-  .bubble.assistant .responsive-table {
-    width: 100% !important;
-    background: #ffffff !important;
-    color: #202123 !important;
-    border-collapse: collapse !important;
-  }
-
-  .bubble.assistant th {
-    background: #f1f3f5 !important;
-    color: #111111 !important;
-    border: 1px solid #dddddd !important;
-    padding: 12px !important;
-    text-align: left !important;
-  }
-
-  .bubble.assistant td {
-    background: #ffffff !important;
-    color: #202123 !important;
-    border: 1px solid #dddddd !important;
-    padding: 12px !important;
-    vertical-align: top !important;
-    word-break: normal !important;
-  }
-
-  .bubble.assistant tr:nth-child(even) td {
-    background: #f8f9fa !important;
+    padding: 16px !important;
   }
 
   .bubble.assistant .table-scroll {
+    overflow: visible !important;
+  }
+
+  .bubble.assistant table,
+  .bubble.assistant thead,
+  .bubble.assistant tbody,
+  .bubble.assistant tr,
+  .bubble.assistant th,
+  .bubble.assistant td {
+    display: block !important;
     width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    margin: 18px 0 !important;
-    background: #ffffff !important;
+    min-width: 0 !important;
+  }
+
+  .bubble.assistant thead {
+    display: none !important;
+  }
+
+  .bubble.assistant tr {
+    margin-bottom: 12px !important;
+    padding: 8px 11px !important;
+    border: 1px solid #ddd !important;
     border-radius: 10px !important;
-    -webkit-overflow-scrolling: touch !important;
+    background: white !important;
   }
 
-  .bubble.assistant .mobile-cell-label {
-    color: #555555 !important;
-    font-weight: 700 !important;
+  .bubble.assistant td {
+    display: grid !important;
+    grid-template-columns: minmax(85px, 32%) minmax(0, 1fr) !important;
+    gap: 9px !important;
+    padding: 9px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eee !important;
+    background: transparent !important;
   }
 
+  .bubble.assistant td:last-child {
+    border-bottom: 0 !important;
+  }
+
+  .bubble.assistant .mobile-cell-label,
   .bubble.assistant .mobile-cell-value {
-    color: #202123 !important;
+    display: block !important;
+    min-width: 0 !important;
   }
 
-  .bubble.assistant pre {
-    overflow-x: auto !important;
-    padding: 15px !important;
-    background: #f3f3f3 !important;
-    color: #111111 !important;
-    border-radius: 9px !important;
+  .kakoulou-image-gallery {
+    gap: 7px;
   }
 
-  .bubble.assistant code {
-    background: #eeeeee !important;
-    color: #222222 !important;
-    border-radius: 4px !important;
-    padding: 2px 5px !important;
+  .kakoulou-image-caption {
+    font-size: 11px;
   }
+}
 
-  .bubble.assistant button,
-  .bubble.assistant .speaker-button {
-    background: #f1f3f5 !important;
-    color: #222222 !important;
-    border: 1px solid #dddddd !important;
+@media (max-width: 380px) {
+  .bubble.assistant td {
+    grid-template-columns: 1fr !important;
+    gap: 3px !important;
   }
-
-  @media (max-width: 650px) {
-    .bubble.assistant {
-      padding: 16px !important;
-      font-size: 15px !important;
-    }
-
-    .bubble.assistant .table-scroll {
-      overflow: visible !important;
-      border: 0 !important;
-    }
-
-    .bubble.assistant table,
-    .bubble.assistant .responsive-table,
-    .bubble.assistant thead,
-    .bubble.assistant tbody,
-    .bubble.assistant tr,
-    .bubble.assistant th,
-    .bubble.assistant td {
-      display: block !important;
-      width: 100% !important;
-      min-width: 0 !important;
-    }
-
-    .bubble.assistant thead {
-      display: none !important;
-    }
-
-    .bubble.assistant tr {
-      margin-bottom: 14px !important;
-      padding: 8px 12px !important;
-      border: 1px solid #dddddd !important;
-      border-radius: 10px !important;
-      background: #ffffff !important;
-    }
-
-    .bubble.assistant td {
-      display: grid !important;
-      grid-template-columns: minmax(85px, 32%) minmax(0, 1fr) !important;
-      gap: 10px !important;
-      border: 0 !important;
-      border-bottom: 1px solid #eeeeee !important;
-      padding: 10px 0 !important;
-      background: transparent !important;
-    }
-
-    .bubble.assistant td:last-child {
-      border-bottom: 0 !important;
-    }
-
-    .bubble.assistant .mobile-cell-label {
-      display: block !important;
-    }
-
-    .bubble.assistant .mobile-cell-value {
-      display: block !important;
-      min-width: 0 !important;
-    }
-  }
-
-  @media (max-width: 380px) {
-    .bubble.assistant td {
-      grid-template-columns: 1fr !important;
-      gap: 3px !important;
-    }
-  }
+}
 `;
 
-document.head.appendChild(answerStyles);
+document.head.appendChild(visualStyles);
 
 function getLanguage() {
   return languageSelect?.value || "el";
@@ -415,9 +494,11 @@ function renderMarkdown(value) {
     if (heading) {
       closeList();
       const level = heading[1].length;
+
       output.push(
         `<h${level}>${renderInline(heading[2])}</h${level}>`
       );
+
       index++;
       continue;
     }
@@ -431,9 +512,11 @@ function renderMarkdown(value) {
 
     if (/^\s*>\s?/.test(line)) {
       closeList();
+
       output.push(
         `<blockquote>${renderInline(line.replace(/^\s*>\s?/, ""))}</blockquote>`
       );
+
       index++;
       continue;
     }
@@ -469,6 +552,133 @@ function renderMarkdown(value) {
 
   closeList();
   return output.join("\n");
+}
+
+function safeHttpUrl(value) {
+  try {
+    const url = new URL(value);
+
+    if (!["https:", "http:"].includes(url.protocol)) {
+      return null;
+    }
+
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function addImageGallery(element, images) {
+  if (!Array.isArray(images) || images.length === 0) return;
+
+  const validImages = [];
+  const seen = new Set();
+
+  images.forEach(item => {
+    const rawUrl = typeof item === "string" ? item : item?.url;
+    const url = safeHttpUrl(rawUrl || "");
+
+    if (!url || seen.has(url)) return;
+
+    seen.add(url);
+
+    validImages.push({
+      url,
+      description: String(item?.description || "").slice(0, 200)
+    });
+  });
+
+  if (!validImages.length) return;
+
+  const gallery = document.createElement("div");
+  gallery.className = "kakoulou-image-gallery";
+
+  const heading = document.createElement("div");
+  heading.className = "kakoulou-gallery-title";
+  heading.textContent = getText("images");
+  gallery.appendChild(heading);
+
+  validImages.slice(0, 8).forEach(item => {
+    const link = document.createElement("a");
+    link.className = "kakoulou-image-link";
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const image = document.createElement("img");
+    image.src = item.url;
+    image.alt = item.description || "Search result image";
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+
+    image.onerror = () => {
+      link.remove();
+
+      if (!gallery.querySelector(".kakoulou-image-link")) {
+        gallery.remove();
+      }
+    };
+
+    link.appendChild(image);
+
+    if (item.description) {
+      const caption = document.createElement("span");
+      caption.className = "kakoulou-image-caption";
+      caption.textContent = item.description;
+      link.appendChild(caption);
+    }
+
+    gallery.appendChild(link);
+  });
+
+  if (gallery.querySelector(".kakoulou-image-link")) {
+    element.appendChild(gallery);
+  }
+}
+
+function addSources(element, sources) {
+  if (!Array.isArray(sources) || !sources.length) return;
+
+  const validSources = sources
+    .map(source => ({
+      title: String(source.title || source.url || "Source"),
+      url: safeHttpUrl(source.url || "")
+    }))
+    .filter(source => source.url)
+    .filter((source, index, array) =>
+      array.findIndex(other => other.url === source.url) === index
+    )
+    .slice(0, 6);
+
+  if (!validSources.length) return;
+
+  const container = document.createElement("div");
+  container.className = "kakoulou-sources";
+
+  const heading = document.createElement("div");
+  heading.className = "kakoulou-sources-title";
+  heading.textContent = getText("sources");
+  container.appendChild(heading);
+
+  validSources.forEach(source => {
+    const link = document.createElement("a");
+    link.className = "kakoulou-source-card";
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const title = document.createElement("strong");
+    title.textContent = source.title;
+
+    const url = document.createElement("small");
+    url.textContent = new URL(source.url).hostname;
+
+    link.appendChild(title);
+    link.appendChild(url);
+    container.appendChild(link);
+  });
+
+  element.appendChild(container);
 }
 
 function addBubble(role, text) {
@@ -616,7 +826,17 @@ async function submit(text = input.value) {
       throw new Error(data.error || "AI service unavailable");
     }
 
-    pending.innerHTML = renderMarkdown(data.reply);
+    // Images appear first, followed by the written research.
+    pending.innerHTML = "";
+
+    addImageGallery(pending, data.images);
+    
+    const answer = document.createElement("div");
+    answer.className = "kakoulou-answer-text";
+    answer.innerHTML = renderMarkdown(data.reply);
+    pending.appendChild(answer);
+
+    addSources(pending, data.sources);
 
     history.push({
       role: "assistant",
