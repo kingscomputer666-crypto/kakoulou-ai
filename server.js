@@ -10,14 +10,11 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-// API KEYS — stored securely in Render
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 
-// Custom Κακουλού voice
 const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
-
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 const LANGUAGES = {
@@ -31,16 +28,16 @@ const LANGUAGES = {
 };
 
 const SYSTEM_PROMPT = `
-You are Kakoulou AI, an intelligent and helpful personal assistant.
+You are Kakoulou AI, an intelligent research assistant.
 
-Be clear, practical, accurate and honest.
-Do not invent facts, sources, images or search results.
+Write clear, useful, well-organized answers.
+Use headings, short paragraphs and bullet points.
+Avoid unnecessary repetition and excessive tables.
+Use the supplied search results for factual questions.
+Do not invent facts, sources, image descriptions or citations.
 Distinguish confirmed facts from disputed claims.
-
-Use the supplied internet search results when available.
 Include relevant source links in your answer.
-Do not claim an image proves something unless its source supports that.
-If search results are insufficient, say so.
+If evidence is insufficient, say so.
 `;
 
 app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
@@ -74,12 +71,11 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Check image URLs before returning them to the browser
 function safeImageUrl(value) {
   try {
     const url = new URL(value);
 
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
+    if (!["https:", "http:"].includes(url.protocol)) {
       return null;
     }
 
@@ -89,13 +85,12 @@ function safeImageUrl(value) {
   }
 }
 
-// Tavily internet and image search
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
     return {
+      available: false,
       results: [],
-      images: [],
-      available: false
+      images: []
     };
   }
 
@@ -108,10 +103,11 @@ async function searchInternet(query) {
     body: JSON.stringify({
       query,
       topic: "general",
-      search_depth: "basic",
-      max_results: 5,
+      search_depth: "advanced",
+      max_results: 6,
       include_answer: false,
-      include_images: true
+      include_images: true,
+      include_image_descriptions: true
     })
   });
 
@@ -124,43 +120,74 @@ async function searchInternet(query) {
   }
 
   const results = (data.results || []).map(item => ({
-    title: item.title,
-    url: item.url,
-    content: item.content
+    title: String(item.title || ""),
+    url: String(item.url || ""),
+    content: String(item.content || ""),
+    images: Array.isArray(item.images) ? item.images : []
   }));
 
-  const imageList = Array.isArray(data.images) ? data.images : [];
+  // Combine Tavily's main images and source-specific images.
+  const allImages = [
+    ...(Array.isArray(data.images) ? data.images : []),
+    ...results.flatMap(result =>
+      result.images.map(image => ({
+        ...(
+          typeof image === "string"
+            ? { url: image }
+            : image
+        ),
+        sourceTitle: result.title,
+        sourceUrl: result.url
+      }))
+    )
+  ];
 
-  const images = imageList
+  const seen = new Set();
+
+  const images = allImages
     .map(item => {
-      if (typeof item === "string") {
-        return {
-          url: safeImageUrl(item),
-          description: ""
-        };
-      }
+      const rawUrl =
+        typeof item === "string"
+          ? item
+          : item?.url || item?.image_url || "";
+
+      const url = safeImageUrl(rawUrl);
+
+      if (!url || seen.has(url)) return null;
+
+      seen.add(url);
 
       return {
-        url: safeImageUrl(item.url || item.image_url || ""),
+        url,
         description: String(
-          item.description || item.alt || item.title || ""
-        ).slice(0, 250)
+          item?.description || item?.alt || item?.title || ""
+        ).slice(0, 250),
+        sourceTitle: String(item?.sourceTitle || ""),
+        sourceUrl: String(item?.sourceUrl || "")
       };
     })
-    .filter(item => item.url)
-    .filter((item, index, array) =>
-      array.findIndex(other => other.url === item.url) === index
-    )
+    .filter(Boolean)
     .slice(0, 8);
+
+  const sources = results.map(item => ({
+    title: item.title,
+    url: item.url
+  })).filter(item => {
+    try {
+      return ["https:", "http:"].includes(new URL(item.url).protocol);
+    } catch {
+      return false;
+    }
+  });
 
   return {
     available: true,
     results,
-    images
+    images,
+    sources
   };
 }
 
-// AI chat
 app.post("/api/chat", async (req, res) => {
   try {
     if (!GROQ_API_KEY) {
@@ -182,6 +209,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const requestedLanguage = String(req.body.language || "el");
+
     const language = LANGUAGES[requestedLanguage]
       ? LANGUAGES[requestedLanguage]
       : "Greek";
@@ -192,43 +220,41 @@ app.post("/api/chat", async (req, res) => {
 
     const userQuestion = String(lastUserMessage?.content || "");
 
-    let searchContext = "";
     let searchStatus = "unavailable";
-    let images = [];
+    let searchData = {
+      results: [],
+      images: [],
+      sources: []
+    };
 
     if (TAVILY_API_KEY && userQuestion) {
       try {
-        const searchData = await searchInternet(userQuestion);
-
+        searchData = await searchInternet(userQuestion);
         searchStatus = "completed";
-        images = searchData.images || [];
+      } catch (error) {
+        console.error("Tavily error:", error);
+        searchStatus = "failed";
+      }
+    }
 
-        searchContext = `
+    const searchContext = searchData.results.length
+      ? `
 INTERNET SEARCH RESULTS:
 ${searchData.results.map((item, index) => `
 ${index + 1}. ${item.title}
 URL: ${item.url}
 Information: ${item.content}
 `).join("\n")}
-
-IMAGE SEARCH:
-${images.map((image, index) => `
-Image ${index + 1}: ${image.url}
-Description: ${image.description}
-`).join("\n")}
-`;
-      } catch (searchError) {
-        console.error("Tavily error:", searchError);
-        searchStatus = "failed";
-      }
-    }
+`
+      : "No successful internet search results are available.";
 
     const languageInstruction = `
-IMPORTANT LANGUAGE INSTRUCTION:
-The visitor has selected ${language}.
-Write your entire answer in ${language}.
-Do not switch languages unless the visitor specifically asks you to.
-Keep names, website addresses and technical terms accurate.
+IMPORTANT:
+The visitor selected ${language}.
+Write the complete answer in ${language}.
+Use clear headings, concise paragraphs and bullet points.
+Avoid unnecessarily wide tables.
+Do not invent information or sources.
 `;
 
     const messages = [
@@ -238,9 +264,8 @@ Keep names, website addresses and technical terms accurate.
           SYSTEM_PROMPT +
           "\n\n" +
           languageInstruction +
-          (searchContext
-            ? "\n\n" + searchContext
-            : "\n\nInternet search was not successful or is not configured. Do not claim that you searched the internet.")
+          "\n\n" +
+          searchContext
       },
       ...incoming.map(message => ({
         role: message.role === "assistant" ? "assistant" : "user",
@@ -259,8 +284,8 @@ Keep names, website addresses and technical terms accurate.
         body: JSON.stringify({
           model: MODEL,
           messages,
-          max_tokens: 1024,
-          temperature: 0.7
+          max_tokens: 1400,
+          temperature: 0.6
         })
       }
     );
@@ -289,7 +314,8 @@ Keep names, website addresses and technical terms accurate.
       answer: reply,
       searchStatus,
       language: requestedLanguage,
-      images
+      images: searchData.images,
+      sources: searchData.sources
     });
 
   } catch (error) {
@@ -301,7 +327,6 @@ Keep names, website addresses and technical terms accurate.
   }
 });
 
-// ElevenLabs voice — Eleni
 app.post("/api/voice", async (req, res) => {
   try {
     if (!ELEVENLABS_API_KEY) {
@@ -374,7 +399,6 @@ app.post("/api/voice", async (req, res) => {
   }
 });
 
-// Start server
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
