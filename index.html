@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b2b">
   <meta name="description" content="Κακουλού AI - Προσωπική βοηθός τεχνητής νοημοσύνης.">
-  <title>ΚΑΚΟΥΛΟΥ AI</title>
+  <title>Κακουλού AI</title>
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
@@ -17,8 +17,6 @@
     gtag('config', 'G-7G90X4HQYM');
   </script>
 
-  <link rel="stylesheet" href="/style.css">
-
   <style>
     * { box-sizing: border-box; }
 
@@ -26,9 +24,8 @@
       margin: 0;
       min-height: 100vh;
       color: #e8f7ff;
-      background:
-        radial-gradient(ellipse at 50% 20%, #124b69 0%, transparent 55%),
-        linear-gradient(145deg, #061725, #082b43 55%, #041521);
+      background: radial-gradient(ellipse at 50% 20%, #124b69, transparent 55%),
+                  linear-gradient(145deg, #061725, #082b43 55%, #041521);
       font-family: Arial, sans-serif;
     }
 
@@ -78,12 +75,12 @@
     .hero-banner {
       display: block;
       width: 100%;
-      max-width: 620px;
-      height: auto;
+      max-height: 480px;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 22px;
       margin: 0 auto 30px;
-      border-radius: 24px;
-      border: 1px solid #287b96;
-      box-shadow: 0 12px 45px #0008, 0 0 30px #138eb855;
+      box-shadow: 0 10px 40px #0006;
     }
 
     .welcome h2 {
@@ -239,11 +236,11 @@
       .topbar h1 { font-size: 19px; }
       .topbar p { font-size: 12px; }
       .welcome { padding-top: 30px; }
-      .hero-banner { border-radius: 18px; }
       #composer { flex-direction: column; }
       #message { width: 100%; }
       #send { width: 100%; min-height: 54px; }
       .bubble { max-width: 100%; }
+      .hero-banner { max-height: 420px; }
     }
   </style>
 </head>
@@ -262,9 +259,9 @@
     <section class="welcome" id="welcome">
 
       <img
-        src="/2bf95625-2354-47c7-96b2-e009fb3e43a1.png"
-        alt="Κακουλού AI - Η προσωπική σας βοηθός"
         class="hero-banner"
+        src="/2bf95625-2354-47c7-96b2-e009fb3e43a1.png"
+        alt="Κακουλού AI - Η έξυπνη βοηθός σας"
       >
 
       <h2>Η Κακουλού σας καλωσορίζει!</h2>
