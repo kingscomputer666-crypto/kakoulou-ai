@@ -6,7 +6,6 @@
 :root {
   --background: #090e19;
   --surface: #111827;
-  --surface-soft: #172235;
   --border: #29364b;
   --accent: #648cff;
   --text: #f1f5fb;
@@ -53,7 +52,6 @@ button:hover {
 }
 
 /* HEADER */
-
 .topbar {
   display: flex;
   align-items: center;
@@ -73,14 +71,12 @@ button:hover {
   color: white;
   font-size: 30px;
   font-weight: 800;
-  box-shadow: 0 8px 25px #426ee633;
 }
 
 .topbar h1 {
   margin: 0;
   font-size: 23px;
   letter-spacing: 1.5px;
-  font-weight: 750;
 }
 
 .topbar p {
@@ -98,11 +94,9 @@ button:hover {
   background: #15362f;
   font-size: 11px;
   font-weight: 750;
-  letter-spacing: 1px;
 }
 
-/* LANGUAGE SELECTOR */
-
+/* LANGUAGE */
 #languageSelect {
   max-width: 190px;
   padding: 10px 13px;
@@ -119,7 +113,6 @@ button:hover {
 }
 
 /* WELCOME */
-
 .welcome {
   padding: 52px 12px 35px;
   text-align: center;
@@ -135,13 +128,11 @@ button:hover {
   background: linear-gradient(135deg, #315db7, #6655b9);
   color: white;
   font-size: 48px;
-  box-shadow: 0 12px 38px #426ee633;
 }
 
 .welcome h2 {
   margin: 15px 0;
   font-size: clamp(27px, 5vw, 39px);
-  letter-spacing: -.7px;
   line-height: 1.25;
 }
 
@@ -177,15 +168,9 @@ button:hover {
   background: linear-gradient(135deg, #416fd6, #6558bd);
   color: white;
   font-weight: 700;
-  box-shadow: 0 6px 20px #426ee633;
-}
-
-#speakWelcome:hover {
-  background: linear-gradient(135deg, #527fe7, #7769d2);
 }
 
 /* SUGGESTIONS */
-
 .suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -203,13 +188,7 @@ button:hover {
   font-size: 13px;
 }
 
-.suggestions button:hover {
-  border-color: var(--accent);
-  background: #202d42;
-}
-
 /* CHAT */
-
 .chat {
   min-height: 190px;
   padding: 24px 0;
@@ -220,13 +199,6 @@ button:hover {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-#messages {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-bottom: 22px;
 }
 
 .bubble {
@@ -243,7 +215,6 @@ button:hover {
   background: #263d68;
   border: 1px solid #3c578a;
   color: white;
-  border-bottom-right-radius: 5px;
   white-space: pre-wrap;
 }
 
@@ -254,12 +225,8 @@ button:hover {
   background: #121c2c;
   border: 1px solid #29374d;
   color: #e8edf6;
-  border-bottom-left-radius: 5px;
   box-shadow: 0 8px 25px #00000018;
-  white-space: normal;
 }
-
-/* FORMATTED ANSWERS */
 
 .bubble.assistant h1,
 .bubble.assistant h2,
@@ -309,8 +276,6 @@ button:hover {
   color: #c5d2e6;
 }
 
-/* CODE */
-
 .bubble.assistant pre {
   padding: 15px;
   overflow-x: auto;
@@ -327,45 +292,35 @@ button:hover {
   color: #b9d0ff;
 }
 
-/* RESPONSIVE TABLES */
-
+/* DESKTOP TABLE */
 .bubble.assistant .table-scroll {
   display: block;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
   margin: 20px 0;
   border: 1px solid #35445c;
   border-radius: 12px;
   background: #101a29;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
 }
 
 .bubble.assistant table {
-  width: max-content;
-  min-width: 900px;
+  width: 100%;
   border-collapse: collapse;
-  table-layout: auto;
   margin: 0;
   font-size: 14px;
 }
 
 .bubble.assistant th,
 .bubble.assistant td {
-  min-width: 190px;
-  max-width: 300px;
-  padding: 14px 16px;
+  min-width: 140px;
+  padding: 13px 15px;
   border: 1px solid #35445c;
   text-align: left;
   vertical-align: top;
   line-height: 1.65;
-  white-space: normal;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
   word-break: normal;
-  hyphens: none;
 }
 
 .bubble.assistant th {
@@ -382,8 +337,11 @@ button:hover {
   background: #172337;
 }
 
-/* COMPOSER */
+.mobile-cell-label {
+  display: none;
+}
 
+/* COMPOSER */
 #composer {
   display: flex;
   align-items: stretch;
@@ -402,7 +360,6 @@ button:hover {
   background: #121c2b;
   color: white;
   font-size: 16px;
-  box-shadow: 0 5px 20px #00000020;
 }
 
 #message:focus {
@@ -422,19 +379,12 @@ button:hover {
   background: linear-gradient(135deg, #477be8, #655cce);
   color: white;
   font-weight: 750;
-  box-shadow: 0 6px 20px #426ee633;
-}
-
-#send:hover {
-  background: linear-gradient(135deg, #5989f1, #766cdd);
 }
 
 #send:disabled {
   opacity: .5;
   cursor: wait;
 }
-
-/* STATUS AND VOICE */
 
 #status {
   min-height: 22px;
@@ -457,13 +407,7 @@ button:hover {
   font-weight: 650;
 }
 
-.speaker-button:hover {
-  border-color: var(--accent);
-  background: #263b60;
-}
-
 /* FOOTER */
-
 footer {
   padding: 28px 0 12px;
   border-top: 1px solid var(--border);
@@ -472,8 +416,7 @@ footer {
   font-size: 12px;
 }
 
-/* MOBILE */
-
+/* MOBILE TABLES BECOME CARDS */
 @media (max-width: 650px) {
   .shell {
     width: 92%;
@@ -543,18 +486,61 @@ footer {
   }
 
   .bubble.assistant .table-scroll {
-    width: 100%;
-    max-width: 100%;
+    overflow: visible;
+    border: 0;
+    background: transparent;
   }
 
-  .bubble.assistant table {
-    width: max-content;
-    min-width: 900px;
-  }
-
-  .bubble.assistant th,
+  .bubble.assistant table,
+  .bubble.assistant thead,
+  .bubble.assistant tbody,
+  .bubble.assistant tr,
   .bubble.assistant td {
-    min-width: 190px;
-    padding: 12px 15px;
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .bubble.assistant thead {
+    display: none;
+  }
+
+  .bubble.assistant tr {
+    margin: 0 0 15px;
+    padding: 12px;
+    border: 1px solid #35445c;
+    border-radius: 12px;
+    background: #172337;
+  }
+
+  .bubble.assistant td {
+    display: grid;
+    grid-template-columns: minmax(95px, 34%) minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 5px;
+    border: 0;
+    border-bottom: 1px solid #35445c;
+    background: transparent !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .bubble.assistant td:last-child {
+    border-bottom: 0;
+  }
+
+  .mobile-cell-label {
+    display: block;
+    color: #9eb9e8;
+    font-weight: 750;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .mobile-cell-value {
+    display: block;
+    min-width: 0;
+    color: #e8edf6;
+    line-height: 1.6;
   }
 }
