@@ -18,27 +18,38 @@ const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 // Custom Κακουλού voice
 const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
 
-
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-const SYSTEM_PROMPT = `
-You are Kakoulou AI, an intelligent assistant.
+// Supported languages
+const LANGUAGES = {
+  el: "Greek",
+  en: "English",
+  zh: "Chinese",
+  ru: "Russian",
+  uk: "Ukrainian",
+  it: "Italian",
+  es: "Spanish"
+};
 
-Reply in the language used by the user.
-Support Greek and English.
+// Default system instructions
+const SYSTEM_PROMPT = `
+You are Kakoulou AI, an intelligent and helpful personal assistant.
+
 Be clear, practical, accurate and honest.
+Do not invent facts, sources or search results.
+Distinguish confirmed facts from disputed claims.
 
 You may receive internet search results.
 Use them to answer factual questions.
-Do not invent facts or sources.
-Distinguish confirmed facts from disputed claims.
 Include relevant source links in your answer.
 If search results are insufficient, say so.
 `;
 
 // Website files
 app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
-  res.sendFile(path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png"));
+  res.sendFile(
+    path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png")
+  );
 });
 
 app.get("/", (req, res) => {
@@ -60,6 +71,7 @@ app.get("/api/health", (req, res) => {
     status: "online",
     engine: "Groq",
     model: MODEL,
+    supportedLanguages: Object.keys(LANGUAGES),
     internetSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY)
   });
@@ -125,6 +137,12 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    // Select the requested language
+    const requestedLanguage = String(req.body.language || "el");
+    const language = LANGUAGES[requestedLanguage]
+      ? LANGUAGES[requestedLanguage]
+      : "Greek";
+
     const lastUserMessage = [...incoming]
       .reverse()
       .find(message => message.role !== "assistant");
@@ -154,10 +172,21 @@ Information: ${item.content}
       }
     }
 
+    const languageInstruction = `
+IMPORTANT LANGUAGE INSTRUCTION:
+The visitor has selected ${language}.
+Write your entire answer in ${language}.
+Do not switch languages unless the visitor specifically asks you to.
+Keep names, website addresses and technical terms accurate.
+`;
+
     const messages = [
       {
         role: "system",
-        content: SYSTEM_PROMPT +
+        content:
+          SYSTEM_PROMPT +
+          "\n\n" +
+          languageInstruction +
           (searchContext
             ? "\n\n" + searchContext
             : "\n\nInternet search was not successful or is not configured. Do not claim that you searched the internet.")
@@ -206,7 +235,8 @@ Information: ${item.content}
       reply,
       message: reply,
       answer: reply,
-      searchStatus
+      searchStatus,
+      language: requestedLanguage
     });
 
   } catch (error) {
