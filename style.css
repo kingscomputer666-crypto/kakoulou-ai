@@ -13,7 +13,6 @@
   --accent-light: #8eacff;
   --text: #f1f5fb;
   --muted: #9baac0;
-  --success: #55d6b0;
 }
 
 html {
@@ -248,7 +247,7 @@ button:hover {
   align-self: flex-end;
   background: #263d68;
   border: 1px solid #3c578a;
-  color: #ffffff;
+  color: white;
   border-bottom-right-radius: 5px;
 }
 
@@ -261,14 +260,15 @@ button:hover {
   color: #e8edf6;
   border-bottom-left-radius: 5px;
   box-shadow: 0 8px 25px #00000018;
+  white-space: normal;
 }
 
-/* FORMATTED ANSWER CONTENT */
+/* FORMATTED ANSWERS */
 
 .bubble.assistant h1,
 .bubble.assistant h2,
 .bubble.assistant h3 {
-  color: #ffffff;
+  color: white;
   line-height: 1.35;
   margin: 19px 0 9px;
 }
@@ -317,12 +317,15 @@ button:hover {
   color: #c5d2e6;
 }
 
+/* CODE BLOCKS */
+
 .bubble.assistant pre {
   padding: 15px;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #080e18;
+  white-space: pre;
 }
 
 .bubble.assistant code {
@@ -332,23 +335,54 @@ button:hover {
   color: #b9d0ff;
 }
 
+/* TABLES - MOBILE FRIENDLY */
+
+.bubble.assistant .table-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 18px 0;
+  border: 1px solid #35445c;
+  border-radius: 12px;
+  background: #101a29;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
 .bubble.assistant table {
   width: 100%;
+  min-width: 600px;
   border-collapse: collapse;
-  margin: 15px 0;
+  table-layout: auto;
+  margin: 0;
   font-size: 14px;
 }
 
 .bubble.assistant th,
 .bubble.assistant td {
-  padding: 10px;
-  border: 1px solid var(--border);
+  min-width: 120px;
+  padding: 13px 15px;
+  border: 1px solid #35445c;
   text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .bubble.assistant th {
   background: #1c2a40;
   color: white;
+  font-weight: 750;
+}
+
+.bubble.assistant td {
+  color: #dce5f2;
+}
+
+.bubble.assistant tr:nth-child(even) td {
+  background: #172337;
 }
 
 /* MESSAGE COMPOSER */
@@ -511,8 +545,17 @@ footer {
     font-size: 14px;
   }
 
+  .bubble.assistant .table-scroll {
+    max-width: 100%;
+  }
+
   .bubble.assistant table {
-    display: block;
-    overflow-x: auto;
+    min-width: 600px;
+  }
+
+  .bubble.assistant th,
+  .bubble.assistant td {
+    min-width: 120px;
+    padding: 11px 12px;
   }
 }
