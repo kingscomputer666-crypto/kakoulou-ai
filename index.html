@@ -8,12 +8,12 @@
   <meta name="description" content="Kakoulou AI — your free personal AI assistant.">
 
   <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-16620095643"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-16620095643');
+    gtag('config', 'G-7G90X4HQYM');
   </script>
 
   <link rel="stylesheet" href="/style.css">
@@ -23,9 +23,13 @@
   <main class="shell">
     <header class="topbar">
       <div class="logo">K</div>
-      <div><h1>KAKOULOU AI</h1><p>Your intelligent assistant</p></div>
+      <div>
+        <h1>KAKOULOU AI</h1>
+        <p>Your intelligent assistant</p>
+      </div>
       <span class="free">FREE</span>
     </header>
+
     <section class="welcome" id="welcome">
       <div class="spark">✦</div>
       <h2>Think. Ask. Discover.</h2>
@@ -36,13 +40,20 @@
         <button data-prompt="Teach me something interesting.">Teach me</button>
       </div>
     </section>
+
     <section id="chat" class="chat" aria-live="polite"></section>
+
     <form id="composer" class="composer">
       <textarea id="message" rows="1" placeholder="Ask Kakoulou anything…" aria-label="Message"></textarea>
       <button id="send" type="submit" aria-label="Send">➤</button>
     </form>
-    <footer><span id="status">Ready</span><span>Greek · English</span></footer>
+
+    <footer>
+      <span id="status">Ready</span>
+      <span>Greek · English</span>
+    </footer>
   </main>
+
   <script src="/app.js"></script>
 </body>
 </html>
