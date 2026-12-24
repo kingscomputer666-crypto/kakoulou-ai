@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Kakoulou AI - Δωρεάν προσωπικός βοηθός τεχνητής νοημοσύνης.">
-  <title>Kakoulou AI</title>
+  <meta name="theme-color" content="#061b2b">
+  <meta name="description" content="Kakoulou AI - Δωρεάν προσωπική βοηθός τεχνητής νοημοσύνης.">
+  <title>KAKOULOU AI</title>
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
@@ -18,72 +18,312 @@
   </script>
 
   <link rel="stylesheet" href="/style.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #e8f7ff;
+      background:
+        radial-gradient(ellipse at 50% 20%, #124b69 0%, transparent 55%),
+        linear-gradient(145deg, #061725, #082b43 55%, #041521);
+      font-family: Arial, sans-serif;
+    }
+
+    .shell {
+      width: min(900px, 94%);
+      margin: auto;
+      padding: 22px 0 35px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 4px 24px;
+      border-bottom: 1px solid #28617b;
+    }
+
+    .logo {
+      width: 62px;
+      height: 62px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #16b9d1, #4564df);
+      color: white;
+      font-size: 34px;
+      font-weight: bold;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: 2px;
+    }
+
+    .topbar p {
+      margin: 6px 0 0;
+      color: #a9ccdc;
+      font-size: 14px;
+    }
+
+    .free {
+      margin-left: auto;
+      padding: 9px 15px;
+      border: 1px solid #39d9c0;
+      border-radius: 30px;
+      color: #64f0d7;
+      font-weight: bold;
+    }
+
+    .welcome {
+      text-align: center;
+      padding: 65px 12px 35px;
+    }
+
+    .spark {
+      width: 100px;
+      height: 100px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 25px;
+      border-radius: 32px;
+      background: linear-gradient(135deg, #087d9c, #5259bd);
+      color: white;
+      font-size: 54px;
+      box-shadow: 0 0 45px #138eb855;
+    }
+
+    .welcome h2 {
+      font-size: clamp(27px, 5vw, 39px);
+      margin: 15px 0;
+    }
+
+    .welcome p {
+      color: #b7d4e4;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    button {
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: 0.2s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+    }
+
+    #speakWelcome {
+      padding: 13px 22px;
+      border: 1px solid #37d9d0;
+      border-radius: 30px;
+      background: #0c6075;
+      color: white;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .suggestions button {
+      padding: 13px 19px;
+      border: 1px solid #39718b;
+      border-radius: 30px;
+      background: #103750;
+      color: #d9f2ff;
+    }
+
+    .chat {
+      min-height: 180px;
+      padding: 20px 0;
+    }
+
+    #messages {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .bubble {
+      max-width: 90%;
+      padding: 15px 18px;
+      border-radius: 18px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: #126d91;
+      color: white;
+    }
+
+    .bubble.assistant {
+      align-self: flex-start;
+      background: #123b51;
+      border: 1px solid #28617b;
+      color: #e5f7ff;
+    }
+
+    #composer {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    #message {
+      flex: 1;
+      min-width: 0;
+      min-height: 64px;
+      padding: 18px 22px;
+      border: 2px solid #287b96;
+      border-radius: 22px;
+      outline: none;
+      background: #0b263a;
+      color: white;
+      font-size: 17px;
+    }
+
+    #message:focus {
+      border-color: #42e1d3;
+      box-shadow: 0 0 0 3px #42e1d322;
+    }
+
+    #message::placeholder {
+      color: #9ab9c9;
+    }
+
+    #send {
+      min-width: 112px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #11b9c9, #3978db);
+      color: white;
+    }
+
+    #send:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    #status {
+      min-height: 22px;
+      margin-top: 12px;
+      color: #91c6d9;
+      font-size: 13px;
+    }
+
+    .speaker-button {
+      display: block;
+      margin-top: 12px;
+      padding: 8px 13px;
+      border: 1px solid #40cfc6;
+      border-radius: 20px;
+      background: #0d5264;
+      color: white;
+    }
+
+    footer {
+      padding-top: 25px;
+      text-align: center;
+      color: #82aabd;
+      font-size: 13px;
+    }
+
+    @media (max-width: 550px) {
+      .shell { width: 92%; }
+      .topbar h1 { font-size: 19px; }
+      .topbar p { font-size: 12px; }
+      .free { font-size: 11px; padding: 7px 10px; }
+      .welcome { padding-top: 45px; }
+      #composer { flex-direction: column; }
+      #message { width: 100%; }
+      #send { width: 100%; min-height: 54px; }
+      .bubble { max-width: 100%; }
+    }
+  </style>
 </head>
+
 <body>
   <main class="shell">
+
     <header class="topbar">
       <div class="logo">K</div>
       <div>
         <h1>KAKOULOU AI</h1>
-        <p>Ο προσωπικός σας βοηθός τεχνητής νοημοσύνης</p>
+        <p>Η προσωπική σας βοηθός τεχνητής νοημοσύνης</p>
       </div>
       <span class="free">ΔΩΡΕΑΝ</span>
     </header>
 
     <section class="welcome" id="welcome">
       <div class="spark">✦</div>
-      <h2>Ο Κακούλου σας καλωσορίζει!</h2>
-      <p>Είμαι έτοιμος να σας βοηθήσω. Ρωτήστε με ό,τι θέλετε!</p>
-      <button id="speakWelcome" type="button">🔊 Ακούστε τον Κακούλου</button>
+
+      <h2>Η Κακουλού σας καλωσορίζει!</h2>
+
+      <p>
+        Είμαι η προσωπική σας βοηθός τεχνητής νοημοσύνης.
+        Ρωτήστε με ό,τι θέλετε!
+      </p>
+
+      <button id="speakWelcome" type="button">
+        🔊 Ακούστε την Κακουλού
+      </button>
 
       <div class="suggestions">
-        <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">Εξήγησέ μου κάτι</button>
-        <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">Βοήθησέ με</button>
-        <button data-prompt="Μάθε μου κάτι καινούργιο">Μάθε μου κάτι νέο</button>
+        <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
+          Εξήγησέ μου κάτι
+        </button>
+
+        <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
+          Βοήθησέ με
+        </button>
+
+        <button data-prompt="Μάθε μου κάτι καινούργιο">
+          Μάθε μου κάτι νέο
+        </button>
       </div>
     </section>
 
     <section class="chat" id="chat">
       <div id="messages" aria-live="polite"></div>
-      <form id="chatForm">
-        <input id="messageInput" type="text" placeholder="Ρωτήστε τον Κακούλου..." autocomplete="off" required>
-        <button type="submit">Αποστολή</button>
+
+      <form id="composer">
+        <input
+          id="message"
+          type="text"
+          placeholder="Ρωτήστε την Κακουλού..."
+          autocomplete="off"
+          required
+        >
+
+        <button id="send" type="submit">Αποστολή</button>
       </form>
+
+      <div id="status">Έτοιμη να σας βοηθήσω.</div>
     </section>
 
     <footer>
-      <p>© 2026 Kakoulou AI · Δωρεάν για όλους</p>
+      <p>© 2026 KAKOULOU AI · Δωρεάν για όλους</p>
     </footer>
+
   </main>
 
   <script src="/app.js"></script>
-
-  <script>
-    function sayWelcome() {
-      if (!("speechSynthesis" in window)) {
-        alert("Η συσκευή σας δεν υποστηρίζει φωνητική αναπαραγωγή.");
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-
-      const greeting = new SpeechSynthesisUtterance(
-        "Ο Κακούλου σας καλωσορίζει! Είμαι ο προσωπικός σας βοηθός τεχνητής νοημοσύνης. Ρωτήστε με ό,τι θέλετε!"
-      );
-
-      greeting.lang = "el-GR";
-      greeting.rate = 0.9;
-      greeting.pitch = 1;
-
-      window.speechSynthesis.speak(greeting);
-    }
-
-    document.getElementById("speakWelcome")
-      .addEventListener("click", sayWelcome);
-
-    window.addEventListener("load", function () {
-      setTimeout(sayWelcome, 1000);
-    });
-  </script>
 </body>
 </html>
