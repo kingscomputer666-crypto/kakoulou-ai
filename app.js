@@ -1,0 +1,8 @@
+const form=document.querySelector("#composer"),input=document.querySelector("#message"),chat=document.querySelector("#chat"),statusEl=document.querySelector("#status"),welcome=document.querySelector("#welcome"),send=document.querySelector("#send");
+let history=[];
+function addBubble(role,text){const el=document.createElement("div");el.className=`bubble ${role}`;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el}
+async function submit(text=input.value){text=text.trim();if(!text)return;welcome.hidden=true;input.value="";history.push({role:"user",content:text});addBubble("user",text);send.disabled=true;statusEl.textContent="Kakoulou is thinking…";const pending=addBubble("assistant","Thinking…");
+try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});const data=await r.json();if(!r.ok)throw Error(data.error||"AI service unavailable");pending.textContent=data.reply;history.push({role:"assistant",content:data.reply});statusEl.textContent="Ready"}catch(e){pending.textContent="I can't connect to the AI engine yet.\n\n"+e.message;statusEl.textContent="Connection needed"}finally{send.disabled=false;input.focus()}}
+form.addEventListener("submit",e=>{e.preventDefault();submit()});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>submit(b.dataset.prompt)));
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});

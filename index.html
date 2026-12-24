@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Kakoulou AI — your free personal AI assistant.">
+  <link rel="stylesheet" href="/style.css">
+  <title>Kakoulou AI</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="logo">K</div>
+      <div><h1>KAKOULOU AI</h1><p>Your intelligent assistant</p></div>
+      <span class="free">FREE</span>
+    </header>
+    <section class="welcome" id="welcome">
+      <div class="spark">✦</div>
+      <h2>Think. Ask. Discover.</h2>
+      <p>What would you like to know today?</p>
+      <div class="suggestions">
+        <button data-prompt="Explain something difficult in simple words.">Explain something</button>
+        <button data-prompt="Help me solve a computer problem.">Computer help</button>
+        <button data-prompt="Teach me something interesting.">Teach me</button>
+      </div>
+    </section>
+    <section id="chat" class="chat" aria-live="polite"></section>
+    <form id="composer" class="composer">
+      <textarea id="message" rows="1" placeholder="Ask Kakoulou anything…" aria-label="Message"></textarea>
+      <button id="send" type="submit" aria-label="Send">➤</button>
+    </form>
+    <footer><span id="status">Ready</span><span>Greek · English</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
