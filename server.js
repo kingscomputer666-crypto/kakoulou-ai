@@ -37,6 +37,10 @@ If search results are insufficient, say so.
 `;
 
 // Website files
+app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
+  res.sendFile(path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png"));
+});
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
