@@ -11,7 +11,7 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
 // Website files
-app.get("/", (_req, res) =>
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
   res.sendFile(path.join(__dirname, "index.html"))
 );
 
