@@ -83,7 +83,6 @@ function updateLanguageInterface() {
 
 languageSelect?.addEventListener("change", updateLanguageInterface);
 
-// Safely escape HTML.
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -94,7 +93,6 @@ function escapeHTML(value) {
   })[character]);
 }
 
-// Format inline Markdown safely.
 function renderInline(value) {
   let text = escapeHTML(value);
 
@@ -102,10 +100,8 @@ function renderInline(value) {
 
   text = text.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    (_, label, url) => {
-      const safeUrl = url.replace(/&amp;/g, "&");
-      return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-    }
+    (_, label, url) =>
+      `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
   );
 
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -116,7 +112,6 @@ function renderInline(value) {
   return text;
 }
 
-// Split a Markdown table row into cells.
 function getTableCells(line) {
   let value = line.trim();
 
@@ -127,9 +122,7 @@ function getTableCells(line) {
 }
 
 function isTableDivider(line) {
-  const cells = getTableCells(line);
-
-  return cells.length > 0 && cells.every(cell =>
+  return getTableCells(line).every(cell =>
     /^:?-{3,}:?$/.test(cell.replace(/\s/g, ""))
   );
 }
@@ -138,11 +131,43 @@ function isTableRow(line) {
   return line.includes("|") && getTableCells(line).length >= 2;
 }
 
-// Full Markdown renderer.
+function renderTable(headerLine, bodyLines) {
+  const headers = getTableCells(headerLine);
+  const rows = bodyLines.map(getTableCells);
+
+  let html = '<div class="table-scroll"><table class="responsive-table">';
+  html += "<thead><tr>";
+
+  headers.forEach(header => {
+    html += `<th>${renderInline(header)}</th>`;
+  });
+
+  html += "</tr></thead><tbody>";
+
+  rows.forEach(row => {
+    html += "<tr>";
+
+    headers.forEach((header, cellIndex) => {
+      const value = row[cellIndex] || "";
+
+      html += `
+        <td data-label="${escapeHTML(header)}">
+          <span class="mobile-cell-label">${renderInline(header)}</span>
+          <span class="mobile-cell-value">${renderInline(value)}</span>
+        </td>`;
+    });
+
+    html += "</tr>";
+  });
+
+  html += "</tbody></table></div>";
+
+  return html;
+}
+
 function renderMarkdown(value) {
   const lines = String(value).replace(/\r\n/g, "\n").split("\n");
   const output = [];
-  const codeBlocks = [];
 
   let index = 0;
   let listType = null;
@@ -154,41 +179,12 @@ function renderMarkdown(value) {
     }
   }
 
-  function renderTable(headerLine, bodyLines) {
-    const headers = getTableCells(headerLine);
-    const rows = bodyLines.map(getTableCells);
-
-    let html = "<div class=\"table-scroll\"><table><thead><tr>";
-
-    headers.forEach(header => {
-      html += `<th>${renderInline(header)}</th>`;
-    });
-
-    html += "</tr></thead><tbody>";
-
-    rows.forEach(row => {
-      html += "<tr>";
-
-      headers.forEach((_, cellIndex) => {
-        html += `<td>${renderInline(row[cellIndex] || "")}</td>`;
-      });
-
-      html += "</tr>";
-    });
-
-    html += "</tbody></table></div>";
-
-    return html;
-  }
-
   while (index < lines.length) {
     const line = lines[index];
 
-    // Fenced code blocks.
     if (/^\s*```/.test(line)) {
       closeList();
 
-      const language = line.trim().slice(3).trim();
       const codeLines = [];
       index++;
 
@@ -197,18 +193,11 @@ function renderMarkdown(value) {
         index++;
       }
 
-      const code = escapeHTML(codeLines.join("\n"));
-
-      codeBlocks.push(
-        `<pre><code>${code}</code></pre>`
-      );
-
-      output.push(codeBlocks[codeBlocks.length - 1]);
+      output.push(`<pre><code>${escapeHTML(codeLines.join("\n"))}</code></pre>`);
       index++;
       continue;
     }
 
-    // Markdown tables.
     if (
       index + 1 < lines.length &&
       isTableRow(line) &&
@@ -232,7 +221,6 @@ function renderMarkdown(value) {
       continue;
     }
 
-    // Headings.
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
@@ -243,7 +231,6 @@ function renderMarkdown(value) {
       continue;
     }
 
-    // Horizontal rule.
     if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
       closeList();
       output.push("<hr>");
@@ -251,15 +238,15 @@ function renderMarkdown(value) {
       continue;
     }
 
-    // Blockquote.
-    if (/^\s*&gt;/.test(escapeHTML(line))) {
+    if (/^\s*>\s?/.test(line)) {
       closeList();
-      output.push(`<blockquote>${renderInline(line.replace(/^\s*>\s?/, ""))}</blockquote>`);
+      output.push(
+        `<blockquote>${renderInline(line.replace(/^\s*>\s?/, ""))}</blockquote>`
+      );
       index++;
       continue;
     }
 
-    // Unordered and ordered lists.
     const unordered = line.match(/^\s*[-*]\s+(.+)$/);
     const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
@@ -279,19 +266,14 @@ function renderMarkdown(value) {
 
     closeList();
 
-    // Blank lines.
-    if (!line.trim()) {
-      index++;
-      continue;
+    if (line.trim()) {
+      output.push(`<p>${renderInline(line)}</p>`);
     }
 
-    // Ordinary paragraph.
-    output.push(`<p>${renderInline(line)}</p>`);
     index++;
   }
 
   closeList();
-
   return output.join("\n");
 }
 
@@ -392,7 +374,6 @@ function addSpeakerButton(element, text) {
   element.appendChild(button);
 }
 
-// Original Greek welcome speech — unchanged.
 const welcomeButton =
   document.querySelector("#speakWelcome") ||
   [...document.querySelectorAll("button")].find(button =>
@@ -449,10 +430,7 @@ async function submit(text = input.value) {
     });
 
     addSpeakerButton(pending, data.reply);
-
     statusEl.textContent = getText("ready");
-
-    // Voice playback only happens when the visitor presses Listen.
 
   } catch (error) {
     pending.textContent = getText("error") + "\n\n" + error.message;
@@ -470,9 +448,7 @@ form.addEventListener("submit", event => {
 });
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    submit(button.dataset.prompt);
-  });
+  button.addEventListener("click", () => submit(button.dataset.prompt));
 });
 
 input.addEventListener("keydown", event => {
