@@ -15,8 +15,9 @@ const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 
-// Eleni — Soft, Narrational and Calm
-const ELEVENLABS_VOICE_ID = "aTP4J5SJLQl74WTSRXKW";
+// Custom Κακουλού voice
+const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
+
 
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
