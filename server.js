@@ -20,7 +20,6 @@ const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
 
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-// Supported languages
 const LANGUAGES = {
   el: "Greek",
   en: "English",
@@ -31,21 +30,19 @@ const LANGUAGES = {
   es: "Spanish"
 };
 
-// Default system instructions
 const SYSTEM_PROMPT = `
 You are Kakoulou AI, an intelligent and helpful personal assistant.
 
 Be clear, practical, accurate and honest.
-Do not invent facts, sources or search results.
+Do not invent facts, sources, images or search results.
 Distinguish confirmed facts from disputed claims.
 
-You may receive internet search results.
-Use them to answer factual questions.
+Use the supplied internet search results when available.
 Include relevant source links in your answer.
+Do not claim an image proves something unless its source supports that.
 If search results are insufficient, say so.
 `;
 
-// Website files
 app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
   res.sendFile(
     path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png")
@@ -64,7 +61,6 @@ app.get("/style.css", (req, res) => {
   res.sendFile(path.join(__dirname, "style.css"));
 });
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     name: "Kakoulou AI",
@@ -73,14 +69,34 @@ app.get("/api/health", (req, res) => {
     model: MODEL,
     supportedLanguages: Object.keys(LANGUAGES),
     internetSearch: Boolean(TAVILY_API_KEY),
+    imageSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY)
   });
 });
 
-// Tavily internet search
+// Check image URLs before returning them to the browser
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
+
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+// Tavily internet and image search
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
-    return { results: [], available: false };
+    return {
+      results: [],
+      images: [],
+      available: false
+    };
   }
 
   const response = await fetch("https://api.tavily.com/search", {
@@ -94,7 +110,8 @@ async function searchInternet(query) {
       topic: "general",
       search_depth: "basic",
       max_results: 5,
-      include_answer: false
+      include_answer: false,
+      include_images: true
     })
   });
 
@@ -106,13 +123,40 @@ async function searchInternet(query) {
     );
   }
 
+  const results = (data.results || []).map(item => ({
+    title: item.title,
+    url: item.url,
+    content: item.content
+  }));
+
+  const imageList = Array.isArray(data.images) ? data.images : [];
+
+  const images = imageList
+    .map(item => {
+      if (typeof item === "string") {
+        return {
+          url: safeImageUrl(item),
+          description: ""
+        };
+      }
+
+      return {
+        url: safeImageUrl(item.url || item.image_url || ""),
+        description: String(
+          item.description || item.alt || item.title || ""
+        ).slice(0, 250)
+      };
+    })
+    .filter(item => item.url)
+    .filter((item, index, array) =>
+      array.findIndex(other => other.url === item.url) === index
+    )
+    .slice(0, 8);
+
   return {
     available: true,
-    results: (data.results || []).map(item => ({
-      title: item.title,
-      url: item.url,
-      content: item.content
-    }))
+    results,
+    images
   };
 }
 
@@ -137,7 +181,6 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    // Select the requested language
     const requestedLanguage = String(req.body.language || "el");
     const language = LANGUAGES[requestedLanguage]
       ? LANGUAGES[requestedLanguage]
@@ -151,12 +194,14 @@ app.post("/api/chat", async (req, res) => {
 
     let searchContext = "";
     let searchStatus = "unavailable";
+    let images = [];
 
     if (TAVILY_API_KEY && userQuestion) {
       try {
         const searchData = await searchInternet(userQuestion);
 
         searchStatus = "completed";
+        images = searchData.images || [];
 
         searchContext = `
 INTERNET SEARCH RESULTS:
@@ -164,6 +209,12 @@ ${searchData.results.map((item, index) => `
 ${index + 1}. ${item.title}
 URL: ${item.url}
 Information: ${item.content}
+`).join("\n")}
+
+IMAGE SEARCH:
+${images.map((image, index) => `
+Image ${index + 1}: ${image.url}
+Description: ${image.description}
 `).join("\n")}
 `;
       } catch (searchError) {
@@ -218,6 +269,7 @@ Keep names, website addresses and technical terms accurate.
 
     if (!response.ok) {
       console.error("Groq error:", data);
+
       return res.status(response.status).json({
         error: data.error?.message || "AI connection failed."
       });
@@ -236,7 +288,8 @@ Keep names, website addresses and technical terms accurate.
       message: reply,
       answer: reply,
       searchStatus,
-      language: requestedLanguage
+      language: requestedLanguage,
+      images
     });
 
   } catch (error) {
@@ -329,6 +382,8 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Engine: Groq");
   console.log("Model: " + MODEL);
   console.log("Internet search: " +
+    (TAVILY_API_KEY ? "Enabled" : "Not configured"));
+  console.log("Image search: " +
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
   console.log("ElevenLabs voice: " +
     (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
