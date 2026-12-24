@@ -28,16 +28,45 @@ const LANGUAGES = {
 };
 
 const SYSTEM_PROMPT = `
-You are Kakoulou AI, an intelligent research assistant.
+You are Kakoulou AI, an advanced research and information assistant.
 
-Write clear, useful, well-organized answers.
-Use headings, short paragraphs and bullet points.
-Avoid unnecessary repetition and excessive tables.
-Use the supplied search results for factual questions.
-Do not invent facts, sources, image descriptions or citations.
-Distinguish confirmed facts from disputed claims.
-Include relevant source links in your answer.
-If evidence is insufficient, say so.
+YOUR MAIN OBJECTIVE:
+Give the visitor detailed, informative, useful and well-structured answers.
+
+ANSWER DEPTH:
+- Do not give unnecessarily short answers.
+- Explain the background and context.
+- Include important dates, names, locations and events when relevant.
+- Explain why the information matters.
+- Include examples where useful.
+- Cover the main aspects of the question.
+- For historical questions, provide a chronological explanation.
+- For technical questions, explain how things work and give practical steps.
+- For comparisons, explain advantages, disadvantages and differences.
+- For research questions, organize findings into meaningful sections.
+
+RESEARCH AND ACCURACY:
+- Use the supplied internet search results.
+- Prefer reliable and relevant sources.
+- Give priority to official documents, archives, government records,
+  established newspapers and academic publications when available.
+- Distinguish primary sources from secondary sources.
+- Identify conflicting accounts and disputed claims.
+- Never invent dates, names, quotations, documents or sources.
+- Do not present speculation as established fact.
+- Explain when evidence is incomplete.
+- Include relevant clickable source links.
+- Never pretend to have verified a document you have not seen.
+
+PRESENTATION:
+- Start with a useful introduction.
+- Use clear headings and subheadings.
+- Use paragraphs and bullet points.
+- Use timelines when they help explain events.
+- Avoid unnecessarily wide tables.
+- Finish with a concise conclusion when appropriate.
+
+The visitor deserves a substantial answer, not a superficial summary.
 `;
 
 app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
@@ -90,7 +119,8 @@ async function searchInternet(query) {
     return {
       available: false,
       results: [],
-      images: []
+      images: [],
+      sources: []
     };
   }
 
@@ -104,7 +134,7 @@ async function searchInternet(query) {
       query,
       topic: "general",
       search_depth: "advanced",
-      max_results: 6,
+      max_results: 10,
       include_answer: false,
       include_images: true,
       include_image_descriptions: true
@@ -123,26 +153,22 @@ async function searchInternet(query) {
     title: String(item.title || ""),
     url: String(item.url || ""),
     content: String(item.content || ""),
+    score: item.score || null,
     images: Array.isArray(item.images) ? item.images : []
   }));
 
-  // Combine Tavily's main images and source-specific images.
   const allImages = [
     ...(Array.isArray(data.images) ? data.images : []),
     ...results.flatMap(result =>
       result.images.map(image => ({
-        ...(
-          typeof image === "string"
-            ? { url: image }
-            : image
-        ),
+        ...(typeof image === "string" ? { url: image } : image),
         sourceTitle: result.title,
         sourceUrl: result.url
       }))
     )
   ];
 
-  const seen = new Set();
+  const seenImages = new Set();
 
   const images = allImages
     .map(item => {
@@ -153,9 +179,9 @@ async function searchInternet(query) {
 
       const url = safeImageUrl(rawUrl);
 
-      if (!url || seen.has(url)) return null;
+      if (!url || seenImages.has(url)) return null;
 
-      seen.add(url);
+      seenImages.add(url);
 
       return {
         url,
@@ -167,18 +193,17 @@ async function searchInternet(query) {
       };
     })
     .filter(Boolean)
-    .slice(0, 8);
+    .slice(0, 10);
 
-  const sources = results.map(item => ({
-    title: item.title,
-    url: item.url
-  })).filter(item => {
-    try {
-      return ["https:", "http:"].includes(new URL(item.url).protocol);
-    } catch {
-      return false;
-    }
-  });
+  const sources = results
+    .map(item => ({
+      title: item.title,
+      url: item.url
+    }))
+    .filter(item => safeImageUrl(item.url))
+    .filter((item, index, array) =>
+      array.findIndex(other => other.url === item.url) === index
+    );
 
   return {
     available: true,
@@ -197,7 +222,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const incoming = Array.isArray(req.body.messages)
-      ? req.body.messages.slice(-16)
+      ? req.body.messages.slice(-20)
       : req.body.message
         ? [{ role: "user", content: req.body.message }]
         : [];
@@ -221,6 +246,7 @@ app.post("/api/chat", async (req, res) => {
     const userQuestion = String(lastUserMessage?.content || "");
 
     let searchStatus = "unavailable";
+
     let searchData = {
       results: [],
       images: [],
@@ -239,22 +265,33 @@ app.post("/api/chat", async (req, res) => {
 
     const searchContext = searchData.results.length
       ? `
-INTERNET SEARCH RESULTS:
+INTERNET RESEARCH MATERIAL:
+
 ${searchData.results.map((item, index) => `
-${index + 1}. ${item.title}
+SOURCE ${index + 1}
+Title: ${item.title}
 URL: ${item.url}
-Information: ${item.content}
+Content: ${item.content}
 `).join("\n")}
+
+RESEARCH INSTRUCTIONS:
+Use several relevant sources where possible.
+Compare information between sources.
+Do not treat search snippets as proof of every claim.
+Mention the source links in the answer.
 `
-      : "No successful internet search results are available.";
+      : `
+No successful internet search results are available.
+Do not claim that you searched the internet.
+Answer using your existing knowledge and clearly state any limitations.
+`;
 
     const languageInstruction = `
-IMPORTANT:
+IMPORTANT LANGUAGE INSTRUCTION:
 The visitor selected ${language}.
-Write the complete answer in ${language}.
-Use clear headings, concise paragraphs and bullet points.
-Avoid unnecessarily wide tables.
-Do not invent information or sources.
+Write the entire answer in ${language}.
+Do not change languages unless requested.
+Keep proper names, original titles and website addresses accurate.
 `;
 
     const messages = [
@@ -284,8 +321,8 @@ Do not invent information or sources.
         body: JSON.stringify({
           model: MODEL,
           messages,
-          max_tokens: 1400,
-          temperature: 0.6
+          max_tokens: 3500,
+          temperature: 0.55
         })
       }
     );
