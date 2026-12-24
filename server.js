@@ -10,9 +10,13 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-// API KEYS — keep these private in Render
+// API KEYS — stored securely in Render
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
+const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
+
+// Eleni — Soft, Narrational and Calm
+const ELEVENLABS_VOICE_ID = "aTP4J5SJLQl74WTSRXKW";
 
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
@@ -51,36 +55,31 @@ app.get("/api/health", (req, res) => {
     status: "online",
     engine: "Groq",
     model: MODEL,
-    internetSearch: Boolean(TAVILY_API_KEY)
+    internetSearch: Boolean(TAVILY_API_KEY),
+    voice: Boolean(ELEVENLABS_API_KEY)
   });
 });
 
-// Internet search
+// Tavily internet search
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
-    return {
-      results: [],
-      available: false
-    };
+    return { results: [], available: false };
   }
 
-  const response = await fetch(
-    "https://api.tavily.com/search",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${TAVILY_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        query,
-        topic: "general",
-        search_depth: "basic",
-        max_results: 5,
-        include_answer: false
-      })
-    }
-  );
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${TAVILY_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      query,
+      topic: "general",
+      search_depth: "basic",
+      max_results: 5,
+      include_answer: false
+    })
+  });
 
   const data = await response.json();
 
@@ -92,7 +91,7 @@ async function searchInternet(query) {
 
   return {
     available: true,
-    results: (data.results || []).map((item) => ({
+    results: (data.results || []).map(item => ({
       title: item.title,
       url: item.url,
       content: item.content
@@ -123,16 +122,13 @@ app.post("/api/chat", async (req, res) => {
 
     const lastUserMessage = [...incoming]
       .reverse()
-      .find((message) => message.role !== "assistant");
+      .find(message => message.role !== "assistant");
 
-    const userQuestion = String(
-      lastUserMessage?.content || ""
-    );
+    const userQuestion = String(lastUserMessage?.content || "");
 
     let searchContext = "";
     let searchStatus = "unavailable";
 
-    // Search the internet for each new question
     if (TAVILY_API_KEY && userQuestion) {
       try {
         const searchData = await searchInternet(userQuestion);
@@ -141,7 +137,6 @@ app.post("/api/chat", async (req, res) => {
 
         searchContext = `
 INTERNET SEARCH RESULTS:
-
 ${searchData.results.map((item, index) => `
 ${index + 1}. ${item.title}
 URL: ${item.url}
@@ -157,16 +152,13 @@ Information: ${item.content}
     const messages = [
       {
         role: "system",
-        content:
-          SYSTEM_PROMPT +
+        content: SYSTEM_PROMPT +
           (searchContext
             ? "\n\n" + searchContext
             : "\n\nInternet search was not successful or is not configured. Do not claim that you searched the internet.")
       },
-      ...incoming.map((message) => ({
-        role: message.role === "assistant"
-          ? "assistant"
-          : "user",
+      ...incoming.map(message => ({
+        role: message.role === "assistant" ? "assistant" : "user",
         content: String(message.content || "")
       }))
     ];
@@ -192,7 +184,6 @@ Information: ${item.content}
 
     if (!response.ok) {
       console.error("Groq error:", data);
-
       return res.status(response.status).json({
         error: data.error?.message || "AI connection failed."
       });
@@ -222,6 +213,79 @@ Information: ${item.content}
   }
 });
 
+// ElevenLabs voice — Eleni
+app.post("/api/voice", async (req, res) => {
+  try {
+    if (!ELEVENLABS_API_KEY) {
+      return res.status(500).json({
+        error: "ELEVENLABS_API_KEY is missing from Render."
+      });
+    }
+
+    const text = String(req.body.text || "").trim();
+
+    if (!text) {
+      return res.status(400).json({
+        error: "Please provide text for the voice."
+      });
+    }
+
+    if (text.length > 5000) {
+      return res.status(400).json({
+        error: "Text is too long. Maximum 5000 characters."
+      });
+    }
+
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": ELEVENLABS_API_KEY,
+          "Content-Type": "application/json",
+          "Accept": "audio/mpeg"
+        },
+        body: JSON.stringify({
+          text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: {
+            stability: 0.55,
+            similarity_boost: 0.8,
+            style: 0.25,
+            use_speaker_boost: true
+          }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("ElevenLabs error:", errorText);
+
+      return res.status(response.status).json({
+        error: "ElevenLabs could not generate the voice."
+      });
+    }
+
+    const audioBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Content-Length", audioBuffer.length);
+    res.setHeader("Cache-Control", "no-store");
+
+    return res.send(audioBuffer);
+
+  } catch (error) {
+    console.error("Voice error:", error);
+
+    return res.status(500).json({
+      error: "Voice generation failed."
+    });
+  }
+});
+
 // Start server
 const PORT = process.env.PORT || 10000;
 
@@ -231,4 +295,6 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Model: " + MODEL);
   console.log("Internet search: " +
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
+  console.log("ElevenLabs voice: " +
+    (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
 });
