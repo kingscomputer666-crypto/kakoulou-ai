@@ -1,11 +1,11 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Kakoulou AI — your free personal AI assistant.">
+  <meta name="description" content="Kakoulou AI - Your intelligent AI assistant, free to use.">
+  <title>Kakoulou AI</title>
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
@@ -17,7 +17,6 @@
   </script>
 
   <link rel="stylesheet" href="/style.css">
-  <title>Kakoulou AI</title>
 </head>
 <body>
   <main class="shell">
@@ -32,28 +31,59 @@
 
     <section class="welcome" id="welcome">
       <div class="spark">✦</div>
-      <h2>Think. Ask. Discover.</h2>
-      <p>What would you like to know today?</p>
+      <h2>Kakoulou welcomes you!</h2>
+      <p>Your intelligent assistant is ready. Ask anything.</p>
+      <button id="speakWelcome" type="button">🔊 Hear welcome</button>
+
       <div class="suggestions">
-        <button data-prompt="Explain something difficult in simple words.">Explain something</button>
-        <button data-prompt="Help me solve a computer problem.">Computer help</button>
-        <button data-prompt="Teach me something interesting.">Teach me</button>
+        <button data-prompt="Explain something interesting to me">Explain something</button>
+        <button data-prompt="Help me solve a problem">Help me solve a problem</button>
+        <button data-prompt="Teach me something new">Teach me something</button>
       </div>
     </section>
 
-    <section id="chat" class="chat" aria-live="polite"></section>
-
-    <form id="composer" class="composer">
-      <textarea id="message" rows="1" placeholder="Ask Kakoulou anything…" aria-label="Message"></textarea>
-      <button id="send" type="submit" aria-label="Send">➤</button>
-    </form>
+    <section class="chat" id="chat">
+      <div id="messages" aria-live="polite"></div>
+      <form id="chatForm">
+        <input id="messageInput" type="text" placeholder="Ask Kakoulou anything..." autocomplete="off" required>
+        <button type="submit">Send</button>
+      </form>
+    </section>
 
     <footer>
-      <span id="status">Ready</span>
-      <span>Greek · English</span>
+      <p>© 2026 Kakoulou AI · Free for everyone</p>
     </footer>
   </main>
 
   <script src="/app.js"></script>
+
+  <script>
+    function sayWelcome() {
+      if (!("speechSynthesis" in window)) {
+        alert("Speech is not supported by this browser.");
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+
+      const greeting = new SpeechSynthesisUtterance(
+        "Kakoulou welcomes you! Your intelligent assistant is ready."
+      );
+
+      greeting.lang = "en-US";
+      greeting.rate = 0.9;
+      greeting.pitch = 1;
+
+      window.speechSynthesis.speak(greeting);
+    }
+
+    document.getElementById("speakWelcome").addEventListener("click", sayWelcome);
+
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        sayWelcome();
+      }, 1000);
+    });
+  </script>
 </body>
 </html>
