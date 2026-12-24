@@ -83,7 +83,7 @@ function updateLanguageInterface() {
 
 languageSelect?.addEventListener("change", updateLanguageInterface);
 
-// Escape HTML before formatting AI text.
+// Safely escape HTML.
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -94,39 +94,57 @@ function escapeHTML(value) {
   })[character]);
 }
 
-// Format Markdown without allowing raw HTML or unsafe links.
-function renderMarkdown(value) {
-  let source = escapeHTML(value);
-  const codeBlocks = [];
+// Format inline Markdown safely.
+function renderInline(value) {
+  let text = escapeHTML(value);
 
-  source = source.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, language, code) => {
-    const index = codeBlocks.length;
-    codeBlocks.push(
-      `<pre><code>${code.trimEnd()}</code></pre>`
-    );
-    return `@@CODEBLOCK${index}@@`;
-  });
+  text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
 
-  source = source.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-
-  source = source.replace(
+  text = text.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    (_, label, url) => {
+      const safeUrl = url.replace(/&amp;/g, "&");
+      return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    }
   );
 
-  source = source.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-  source = source.replace(/^## (.+)$/gm, "<h2>$1</h2>");
-  source = source.replace(/^# (.+)$/gm, "<h1>$1</h1>");
+  text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/__(.+?)__/g, "<strong>$1</strong>");
+  text = text.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  text = text.replace(/_(.+?)_/g, "<em>$1</em>");
 
-  source = source.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  source = source.replace(/__(.+?)__/g, "<strong>$1</strong>");
-  source = source.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  source = source.replace(/_(.+?)_/g, "<em>$1</em>");
+  return text;
+}
 
-  source = source.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>");
+// Split a Markdown table row into cells.
+function getTableCells(line) {
+  let value = line.trim();
 
-  const lines = source.split("\n");
+  if (value.startsWith("|")) value = value.slice(1);
+  if (value.endsWith("|")) value = value.slice(0, -1);
+
+  return value.split("|").map(cell => cell.trim());
+}
+
+function isTableDivider(line) {
+  const cells = getTableCells(line);
+
+  return cells.length > 0 && cells.every(cell =>
+    /^:?-{3,}:?$/.test(cell.replace(/\s/g, ""))
+  );
+}
+
+function isTableRow(line) {
+  return line.includes("|") && getTableCells(line).length >= 2;
+}
+
+// Full Markdown renderer.
+function renderMarkdown(value) {
+  const lines = String(value).replace(/\r\n/g, "\n").split("\n");
   const output = [];
+  const codeBlocks = [];
+
+  let index = 0;
   let listType = null;
 
   function closeList() {
@@ -136,7 +154,112 @@ function renderMarkdown(value) {
     }
   }
 
-  for (const line of lines) {
+  function renderTable(headerLine, bodyLines) {
+    const headers = getTableCells(headerLine);
+    const rows = bodyLines.map(getTableCells);
+
+    let html = "<div class=\"table-scroll\"><table><thead><tr>";
+
+    headers.forEach(header => {
+      html += `<th>${renderInline(header)}</th>`;
+    });
+
+    html += "</tr></thead><tbody>";
+
+    rows.forEach(row => {
+      html += "<tr>";
+
+      headers.forEach((_, cellIndex) => {
+        html += `<td>${renderInline(row[cellIndex] || "")}</td>`;
+      });
+
+      html += "</tr>";
+    });
+
+    html += "</tbody></table></div>";
+
+    return html;
+  }
+
+  while (index < lines.length) {
+    const line = lines[index];
+
+    // Fenced code blocks.
+    if (/^\s*```/.test(line)) {
+      closeList();
+
+      const language = line.trim().slice(3).trim();
+      const codeLines = [];
+      index++;
+
+      while (index < lines.length && !/^\s*```/.test(lines[index])) {
+        codeLines.push(lines[index]);
+        index++;
+      }
+
+      const code = escapeHTML(codeLines.join("\n"));
+
+      codeBlocks.push(
+        `<pre><code>${code}</code></pre>`
+      );
+
+      output.push(codeBlocks[codeBlocks.length - 1]);
+      index++;
+      continue;
+    }
+
+    // Markdown tables.
+    if (
+      index + 1 < lines.length &&
+      isTableRow(line) &&
+      isTableDivider(lines[index + 1])
+    ) {
+      closeList();
+
+      const bodyLines = [];
+      index += 2;
+
+      while (
+        index < lines.length &&
+        isTableRow(lines[index]) &&
+        lines[index].trim()
+      ) {
+        bodyLines.push(lines[index]);
+        index++;
+      }
+
+      output.push(renderTable(line, bodyLines));
+      continue;
+    }
+
+    // Headings.
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (heading) {
+      closeList();
+      const level = heading[1].length;
+      output.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      index++;
+      continue;
+    }
+
+    // Horizontal rule.
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
+      closeList();
+      output.push("<hr>");
+      index++;
+      continue;
+    }
+
+    // Blockquote.
+    if (/^\s*&gt;/.test(escapeHTML(line))) {
+      closeList();
+      output.push(`<blockquote>${renderInline(line.replace(/^\s*>\s?/, ""))}</blockquote>`);
+      index++;
+      continue;
+    }
+
+    // Unordered and ordered lists.
     const unordered = line.match(/^\s*[-*]\s+(.+)$/);
     const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
@@ -149,34 +272,27 @@ function renderMarkdown(value) {
         listType = type;
       }
 
-      output.push(`<li>${(unordered || ordered)[1]}</li>`);
+      output.push(`<li>${renderInline((unordered || ordered)[1])}</li>`);
+      index++;
       continue;
     }
 
     closeList();
 
+    // Blank lines.
     if (!line.trim()) {
-      output.push("");
-    } else if (/^@@CODEBLOCK\d+@@$/.test(line.trim())) {
-      output.push(line.trim());
-    } else if (/^<h[1-3]>/.test(line) ||
-               /^<blockquote>/.test(line) ||
-               /^<hr/.test(line)) {
-      output.push(line);
-    } else {
-      output.push(`<p>${line}</p>`);
+      index++;
+      continue;
     }
+
+    // Ordinary paragraph.
+    output.push(`<p>${renderInline(line)}</p>`);
+    index++;
   }
 
   closeList();
 
-  let html = output.join("\n");
-
-  html = html.replace(/@@CODEBLOCK(\d+)@@/g, (_, index) => {
-    return codeBlocks[Number(index)] || "";
-  });
-
-  return html;
+  return output.join("\n");
 }
 
 function addBubble(role, text) {
@@ -191,6 +307,7 @@ function addBubble(role, text) {
 
   chat.appendChild(el);
   chat.scrollTop = chat.scrollHeight;
+
   return el;
 }
 
@@ -235,6 +352,7 @@ async function speakText(text) {
     }
 
     const audioBlob = await response.blob();
+
     currentAudioUrl = URL.createObjectURL(audioBlob);
     currentAudio = new Audio(currentAudioUrl);
 
@@ -264,6 +382,7 @@ async function speakText(text) {
 
 function addSpeakerButton(element, text) {
   const button = document.createElement("button");
+
   button.type = "button";
   button.textContent = getText("listen");
   button.className = "speaker-button";
@@ -273,6 +392,7 @@ function addSpeakerButton(element, text) {
   element.appendChild(button);
 }
 
+// Original Greek welcome speech — unchanged.
 const welcomeButton =
   document.querySelector("#speakWelcome") ||
   [...document.querySelectorAll("button")].find(button =>
@@ -322,14 +442,17 @@ async function submit(text = input.value) {
     }
 
     pending.innerHTML = renderMarkdown(data.reply);
-    history.push({ role: "assistant", content: data.reply });
+
+    history.push({
+      role: "assistant",
+      content: data.reply
+    });
 
     addSpeakerButton(pending, data.reply);
 
     statusEl.textContent = getText("ready");
 
-    // No automatic playback.
-    // Visitors press Listen when they want audio.
+    // Voice playback only happens when the visitor presses Listen.
 
   } catch (error) {
     pending.textContent = getText("error") + "\n\n" + error.message;
@@ -347,7 +470,9 @@ form.addEventListener("submit", event => {
 });
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => submit(button.dataset.prompt));
+  button.addEventListener("click", () => {
+    submit(button.dataset.prompt);
+  });
 });
 
 input.addEventListener("keydown", event => {
