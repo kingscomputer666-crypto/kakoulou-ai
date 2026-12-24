@@ -64,6 +64,192 @@ const translations = {
   }
 };
 
+/* Force the AI answer area to use a ChatGPT-style appearance. */
+const answerStyles = document.createElement("style");
+
+answerStyles.textContent = `
+  .bubble.assistant {
+    background: #ffffff !important;
+    color: #202123 !important;
+    border: 1px solid #e5e5e5 !important;
+    border-radius: 17px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 22px !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08) !important;
+    line-height: 1.75 !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+
+  .bubble.assistant p,
+  .bubble.assistant li,
+  .bubble.assistant h1,
+  .bubble.assistant h2,
+  .bubble.assistant h3,
+  .bubble.assistant h4,
+  .bubble.assistant strong,
+  .bubble.assistant b,
+  .bubble.assistant em,
+  .bubble.assistant blockquote {
+    color: #202123 !important;
+  }
+
+  .bubble.assistant h1,
+  .bubble.assistant h2,
+  .bubble.assistant h3 {
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    margin: 20px 0 12px !important;
+  }
+
+  .bubble.assistant p {
+    margin: 0 0 15px !important;
+  }
+
+  .bubble.assistant a {
+    color: #1769c2 !important;
+  }
+
+  .bubble.assistant table,
+  .bubble.assistant .responsive-table {
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #202123 !important;
+    border-collapse: collapse !important;
+  }
+
+  .bubble.assistant th {
+    background: #f1f3f5 !important;
+    color: #111111 !important;
+    border: 1px solid #dddddd !important;
+    padding: 12px !important;
+    text-align: left !important;
+  }
+
+  .bubble.assistant td {
+    background: #ffffff !important;
+    color: #202123 !important;
+    border: 1px solid #dddddd !important;
+    padding: 12px !important;
+    vertical-align: top !important;
+    word-break: normal !important;
+  }
+
+  .bubble.assistant tr:nth-child(even) td {
+    background: #f8f9fa !important;
+  }
+
+  .bubble.assistant .table-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    margin: 18px 0 !important;
+    background: #ffffff !important;
+    border-radius: 10px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .bubble.assistant .mobile-cell-label {
+    color: #555555 !important;
+    font-weight: 700 !important;
+  }
+
+  .bubble.assistant .mobile-cell-value {
+    color: #202123 !important;
+  }
+
+  .bubble.assistant pre {
+    overflow-x: auto !important;
+    padding: 15px !important;
+    background: #f3f3f3 !important;
+    color: #111111 !important;
+    border-radius: 9px !important;
+  }
+
+  .bubble.assistant code {
+    background: #eeeeee !important;
+    color: #222222 !important;
+    border-radius: 4px !important;
+    padding: 2px 5px !important;
+  }
+
+  .bubble.assistant button,
+  .bubble.assistant .speaker-button {
+    background: #f1f3f5 !important;
+    color: #222222 !important;
+    border: 1px solid #dddddd !important;
+  }
+
+  @media (max-width: 650px) {
+    .bubble.assistant {
+      padding: 16px !important;
+      font-size: 15px !important;
+    }
+
+    .bubble.assistant .table-scroll {
+      overflow: visible !important;
+      border: 0 !important;
+    }
+
+    .bubble.assistant table,
+    .bubble.assistant .responsive-table,
+    .bubble.assistant thead,
+    .bubble.assistant tbody,
+    .bubble.assistant tr,
+    .bubble.assistant th,
+    .bubble.assistant td {
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    .bubble.assistant thead {
+      display: none !important;
+    }
+
+    .bubble.assistant tr {
+      margin-bottom: 14px !important;
+      padding: 8px 12px !important;
+      border: 1px solid #dddddd !important;
+      border-radius: 10px !important;
+      background: #ffffff !important;
+    }
+
+    .bubble.assistant td {
+      display: grid !important;
+      grid-template-columns: minmax(85px, 32%) minmax(0, 1fr) !important;
+      gap: 10px !important;
+      border: 0 !important;
+      border-bottom: 1px solid #eeeeee !important;
+      padding: 10px 0 !important;
+      background: transparent !important;
+    }
+
+    .bubble.assistant td:last-child {
+      border-bottom: 0 !important;
+    }
+
+    .bubble.assistant .mobile-cell-label {
+      display: block !important;
+    }
+
+    .bubble.assistant .mobile-cell-value {
+      display: block !important;
+      min-width: 0 !important;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .bubble.assistant td {
+      grid-template-columns: 1fr !important;
+      gap: 3px !important;
+    }
+  }
+`;
+
+document.head.appendChild(answerStyles);
+
 function getLanguage() {
   return languageSelect?.value || "el";
 }
@@ -193,7 +379,10 @@ function renderMarkdown(value) {
         index++;
       }
 
-      output.push(`<pre><code>${escapeHTML(codeLines.join("\n"))}</code></pre>`);
+      output.push(
+        `<pre><code>${escapeHTML(codeLines.join("\n"))}</code></pre>`
+      );
+
       index++;
       continue;
     }
@@ -226,7 +415,9 @@ function renderMarkdown(value) {
     if (heading) {
       closeList();
       const level = heading[1].length;
-      output.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      output.push(
+        `<h${level}>${renderInline(heading[2])}</h${level}>`
+      );
       index++;
       continue;
     }
@@ -259,7 +450,10 @@ function renderMarkdown(value) {
         listType = type;
       }
 
-      output.push(`<li>${renderInline((unordered || ordered)[1])}</li>`);
+      output.push(
+        `<li>${renderInline((unordered || ordered)[1])}</li>`
+      );
+
       index++;
       continue;
     }
