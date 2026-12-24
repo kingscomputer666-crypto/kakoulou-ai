@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -9,8 +10,8 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-// Groq configuration
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 const SYSTEM_PROMPT = `
@@ -18,10 +19,12 @@ You are Kakoulou AI, an intelligent assistant.
 Reply in the language used by the user.
 Support Greek and English.
 Be clear, practical, accurate and honest.
-Never invent facts or pretend to have performed actions.
+Use the web search results provided when relevant.
+Never invent sources or pretend you searched if search failed.
+Distinguish confirmed facts from disputed claims.
+When search sources are provided, include useful source URLs in your answer.
 `;
 
-// Website files
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
@@ -34,17 +37,51 @@ app.get("/style.css", (req, res) => {
   res.sendFile(path.join(__dirname, "style.css"));
 });
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     name: "Kakoulou AI",
     status: "online",
-    engine: "Groq",
-    model: MODEL
+    engine: "Groq + Tavily",
+    model: MODEL,
+    webSearch: Boolean(TAVILY_API_KEY)
   });
 });
 
-// AI chat
+async function searchWeb(query) {
+  if (!TAVILY_API_KEY) {
+    return { results: [], available: false };
+  }
+
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${TAVILY_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      query,
+      search_depth: "basic",
+      max_results: 5,
+      include_answer: false
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("Tavily search failed: " + response.status);
+  }
+
+  const data = await response.json();
+
+  return {
+    available: true,
+    results: (data.results || []).map(item => ({
+      title: item.title,
+      url: item.url,
+      content: item.content
+    }))
+  };
+}
+
 app.post("/api/chat", async (req, res) => {
   try {
     if (!GROQ_API_KEY) {
@@ -65,12 +102,52 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    const lastUserMessage = [...incoming]
+      .reverse()
+      .find(m => m.role !== "assistant");
+
+    const query = String(lastUserMessage?.content || "").trim();
+
+    let webContext = "";
+    let searchStatus = "not_used";
+
+    if (query && TAVILY_API_KEY) {
+      try {
+        const search = await searchWeb(query);
+
+        if (search.results.length) {
+          searchStatus = "success";
+          webContext = `
+WEB SEARCH RESULTS:
+${search.results.map((item, index) =>
+  `${index + 1}. ${item.title}
+URL: ${item.url}
+Information: ${item.content}`
+).join("\n\n")}
+
+Use these results where relevant. Include source links in your answer.
+`;
+        } else {
+          searchStatus = "no_results";
+          webContext = "Web search returned no results. Do not claim otherwise.";
+        }
+      } catch (error) {
+        console.error("Tavily error:", error);
+        searchStatus = "failed";
+        webContext = "Web search failed. Do not claim that you searched the internet.";
+      }
+    }
+
     const messages = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...incoming.map((m) => ({
+      ...incoming.map(m => ({
         role: m.role === "assistant" ? "assistant" : "user",
         content: String(m.content || "")
-      }))
+      })),
+      ...(webContext ? [{
+        role: "system",
+        content: webContext
+      }] : [])
     ];
 
     const response = await fetch(
@@ -84,7 +161,7 @@ app.post("/api/chat", async (req, res) => {
         body: JSON.stringify({
           model: MODEL,
           messages,
-          max_tokens: 1024,
+          max_tokens: 1200,
           temperature: 0.7
         })
       }
@@ -94,7 +171,6 @@ app.post("/api/chat", async (req, res) => {
 
     if (!response.ok) {
       console.error("Groq error:", data);
-
       return res.status(response.status).json({
         error: data.error?.message || "Groq connection failed."
       });
@@ -111,7 +187,8 @@ app.post("/api/chat", async (req, res) => {
     return res.json({
       reply,
       message: reply,
-      answer: reply
+      answer: reply,
+      webSearch: searchStatus
     });
 
   } catch (error) {
@@ -123,11 +200,10 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// Start server
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("Kakoulou AI server started on port " + PORT);
-  console.log("Engine: Groq");
+  console.log("Kakoulou AI started on port " + PORT);
+  console.log("Engine: Groq + Tavily");
   console.log("Model: " + MODEL);
 });
