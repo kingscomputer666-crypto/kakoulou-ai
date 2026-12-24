@@ -5,12 +5,86 @@ const chat = document.querySelector("#chat");
 const statusEl = document.querySelector("#status");
 const welcome = document.querySelector("#welcome");
 const send = document.querySelector("#send");
-
 const portrait = document.querySelector(".hero-banner");
+const languageSelect = document.querySelector("#languageSelect");
 
 let history = [];
 let currentAudio = null;
 let currentAudioUrl = null;
+
+const translations = {
+  el: {
+    thinking: "Η Κακουλού σκέφτεται…",
+    ready: "Έτοιμη",
+    listen: "🔊 Ακούστε",
+    placeholder: "Γράψτε την ερώτησή σας…",
+    error: "Δεν μπορώ να συνδεθώ με την υπηρεσία AI."
+  },
+  en: {
+    thinking: "Kakoulou is thinking…",
+    ready: "Ready",
+    listen: "🔊 Listen",
+    placeholder: "Type your question…",
+    error: "I can't connect to the AI service."
+  },
+  zh: {
+    thinking: "卡库卢正在思考…",
+    ready: "准备就绪",
+    listen: "🔊 收听",
+    placeholder: "请输入您的问题…",
+    error: "无法连接到人工智能服务。"
+  },
+  ru: {
+    thinking: "Какуло думает…",
+    ready: "Готово",
+    listen: "🔊 Слушать",
+    placeholder: "Введите ваш вопрос…",
+    error: "Не удаётся подключиться к ИИ."
+  },
+  uk: {
+    thinking: "Какуло думає…",
+    ready: "Готово",
+    listen: "🔊 Слухати",
+    placeholder: "Введіть своє запитання…",
+    error: "Не вдалося підключитися до ШІ."
+  },
+  it: {
+    thinking: "Kakoulou sta pensando…",
+    ready: "Pronto",
+    listen: "🔊 Ascolta",
+    placeholder: "Scrivi la tua domanda…",
+    error: "Impossibile connettersi al servizio AI."
+  },
+  es: {
+    thinking: "Kakoulou está pensando…",
+    ready: "Listo",
+    listen: "🔊 Escuchar",
+    placeholder: "Escribe tu pregunta…",
+    error: "No se puede conectar al servicio de IA."
+  }
+};
+
+function getLanguage() {
+  return languageSelect?.value || "el";
+}
+
+function getText(key) {
+  return translations[getLanguage()]?.[key] || translations.el[key];
+}
+
+function updateLanguageInterface() {
+  input.placeholder = getText("placeholder");
+  statusEl.textContent = getText("ready");
+
+  document.querySelectorAll(".speaker-button").forEach(button => {
+    button.textContent = getText("listen");
+  });
+}
+
+languageSelect?.addEventListener("change", () => {
+  history = [];
+  updateLanguageInterface();
+});
 
 function addBubble(role, text) {
   const el = document.createElement("div");
@@ -44,7 +118,10 @@ async function speakText(text) {
     const response = await fetch("/api/voice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: String(text).slice(0, 5000) })
+      body: JSON.stringify({
+        text: String(text).slice(0, 5000),
+        language: getLanguage()
+      })
     });
 
     if (!response.ok) {
@@ -62,12 +139,12 @@ async function speakText(text) {
 
     currentAudio.onplay = () => {
       if (portrait) portrait.classList.add("is-speaking");
-      statusEl.textContent = "Κακουλού is speaking…";
+      statusEl.textContent = "Kakoulou is speaking…";
     };
 
     currentAudio.onended = () => {
       stopVoice();
-      statusEl.textContent = "Ready";
+      statusEl.textContent = getText("ready");
     };
 
     currentAudio.onerror = () => {
@@ -80,14 +157,14 @@ async function speakText(text) {
   } catch (error) {
     stopVoice();
     console.error("Voice error:", error);
-    statusEl.textContent = "Tap Listen to hear the voice. " + error.message;
+    statusEl.textContent = error.message;
   }
 }
 
 function addSpeakerButton(element, text) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "🔊 Listen";
+  button.textContent = getText("listen");
   button.className = "speaker-button";
   button.addEventListener("click", () => speakText(text));
   element.appendChild(button);
@@ -121,15 +198,18 @@ async function submit(text = input.value) {
   addBubble("user", text);
 
   send.disabled = true;
-  statusEl.textContent = "Kakoulou is thinking…";
+  statusEl.textContent = getText("thinking");
 
-  const pending = addBubble("assistant", "Thinking…");
+  const pending = addBubble("assistant", getText("thinking"));
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history })
+      body: JSON.stringify({
+        messages: history,
+        language: getLanguage()
+      })
     });
 
     const data = await response.json();
@@ -143,12 +223,13 @@ async function submit(text = input.value) {
 
     addSpeakerButton(pending, data.reply);
 
-    statusEl.textContent = "Ready";
-    speakText(data.reply);
+    statusEl.textContent = getText("ready");
+
+    // Answers are NOT played automatically.
+    // The visitor must press the Listen button.
 
   } catch (error) {
-    pending.textContent =
-      "I can't connect to the AI engine yet.\n\n" + error.message;
+    pending.textContent = getText("error") + "\n\n" + error.message;
     statusEl.textContent = "Connection needed";
 
   } finally {
@@ -172,3 +253,5 @@ input.addEventListener("keydown", event => {
     form.requestSubmit();
   }
 });
+
+updateLanguageInterface();
