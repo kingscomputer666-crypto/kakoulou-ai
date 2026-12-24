@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="el">
 <head>
@@ -81,6 +81,23 @@
       border-radius: 22px;
       margin: 0 auto 30px;
       box-shadow: 0 10px 40px #0006;
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    /* Animation while Kakoulou speaks */
+    .hero-banner.is-speaking {
+      animation: kakoulou-speaking 1.4s ease-in-out infinite;
+    }
+
+    @keyframes kakoulou-speaking {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        filter: brightness(1);
+      }
+      50% {
+        transform: translateY(-4px) scale(1.012);
+        filter: brightness(1.06);
+      }
     }
 
     .welcome h2 {
@@ -242,6 +259,12 @@
       .bubble { max-width: 100%; }
       .hero-banner { max-height: 420px; }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-banner.is-speaking {
+        animation: none;
+      }
+    }
   </style>
 </head>
 
@@ -317,3 +340,4 @@
   <script src="/app.js"></script>
 </body>
 </html>
+```
