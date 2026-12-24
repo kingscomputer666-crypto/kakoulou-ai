@@ -85,7 +85,6 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
-    /* Gentle movement while Kakoulou speaks */
     .hero-banner.is-speaking {
       animation: kakoulou-speaking 1.4s ease-in-out infinite;
     }
@@ -112,7 +111,7 @@
       line-height: 1.6;
     }
 
-    button {
+    button, select {
       cursor: pointer;
       font-size: 16px;
       font-weight: 600;
@@ -130,6 +129,34 @@
       border-radius: 30px;
       background: #0c6075;
       color: white;
+    }
+
+    .language-area {
+      margin: 24px auto 10px;
+      max-width: 340px;
+    }
+
+    .language-label {
+      display: block;
+      margin-bottom: 10px;
+      color: #b7d4e4;
+      font-size: 15px;
+    }
+
+    #languageSelect {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px solid #40cfc6;
+      border-radius: 25px;
+      background: #103750;
+      color: #e8f7ff;
+      outline: none;
+      font-size: 17px;
+    }
+
+    #languageSelect:focus {
+      border-color: #42e1d3;
+      box-shadow: 0 0 0 3px #42e1d322;
     }
 
     .suggestions {
@@ -284,10 +311,12 @@
 
       <img
         class="hero-banner"
+        id="kakoulouPortrait"
         src="/2bf95625-2354-47c7-96b2-e009fb3e43a1.png"
         alt="Η Κακουλού, μια ηλικιωμένη Κύπρια γυναίκα"
       >
 
+      <!-- Keep these Greek welcome words unchanged -->
       <h2>Η Κακουλού σας καλωσορίζει!</h2>
 
       <p>
@@ -298,6 +327,22 @@
       <button id="speakWelcome" type="button">
         🔊 Ακούστε την Κακουλού
       </button>
+
+      <div class="language-area">
+        <label class="language-label" for="languageSelect">
+          🌐 Επιλέξτε γλώσσα / Choose language
+        </label>
+
+        <select id="languageSelect" aria-label="Choose language">
+          <option value="el">🇬🇷 Ελληνικά</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="zh">🇨🇳 中文</option>
+          <option value="ru">🇷🇺 Русский</option>
+          <option value="uk">🇺🇦 Українська</option>
+          <option value="it">🇮🇹 Italiano</option>
+          <option value="es">🇪🇸 Español</option>
+        </select>
+      </div>
 
       <div class="suggestions">
         <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
