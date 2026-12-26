@@ -1,11 +1,17 @@
 {
-  "name": "kakoulou-ai-website",
+  "name": "kakoulou-ai",
   "version": "1.0.0",
-  "private": true,
-  "scripts": { "start": "node server.js" },
+  "description": "Kakoulou AI with Flexatar V2 and ElevenLabs lip sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.4.5",
     "express": "^4.21.2"
   }
 }
