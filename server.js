@@ -69,6 +69,27 @@ PRESENTATION:
 The visitor deserves a substantial answer, not a superficial summary.
 `;
 
+// ==========================================
+// INDEXNOW VERIFICATION
+// ==========================================
+
+app.get(
+  "/17d0cd8fa11d54b467797adf8af2b2f5.txt",
+  (req, res) => {
+    res.type("text/plain");
+    res.sendFile(
+      path.join(
+        __dirname,
+        "17d0cd8fa11d54b467797adf8af2b2f5.txt"
+      )
+    );
+  }
+);
+
+// ==========================================
+// WEBSITE FILES
+// ==========================================
+
 app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
   res.sendFile(
     path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png")
@@ -86,6 +107,10 @@ app.get("/app.js", (req, res) => {
 app.get("/style.css", (req, res) => {
   res.sendFile(path.join(__dirname, "style.css"));
 });
+
+// ==========================================
+// HEALTH CHECK
+// ==========================================
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -113,6 +138,10 @@ function safeImageUrl(value) {
     return null;
   }
 }
+
+// ==========================================
+// INTERNET SEARCH
+// ==========================================
 
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
@@ -212,6 +241,10 @@ async function searchInternet(query) {
     sources
   };
 }
+
+// ==========================================
+// AI CHAT
+// ==========================================
 
 app.post("/api/chat", async (req, res) => {
   try {
@@ -364,6 +397,10 @@ Keep proper names, original titles and website addresses accurate.
   }
 });
 
+// ==========================================
+// ELEVENLABS VOICE
+// ==========================================
+
 app.post("/api/voice", async (req, res) => {
   try {
     if (!ELEVENLABS_API_KEY) {
@@ -435,6 +472,10 @@ app.post("/api/voice", async (req, res) => {
     });
   }
 });
+
+// ==========================================
+// START SERVER
+// ==========================================
 
 const PORT = process.env.PORT || 10000;
 
