@@ -10,9 +10,16 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
+// =====================================
+// ENVIRONMENT VARIABLES
+// =====================================
+
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
+
+const LIVEAVATAR_API_KEY = process.env.LIVEAVATAR_API_KEY;
+const LIVEAVATAR_AVATAR_ID = process.env.LIVEAVATAR_AVATAR_ID;
 
 const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -21,6 +28,11 @@ const SITE_URL = "https://kakoulou-ai.onrender.com";
 
 const INDEXNOW_KEY = "17d0cd8fa11d54b467797adf8af2b2f5";
 const INDEXNOW_FILENAME = `${INDEXNOW_KEY}.txt`;
+
+const LIVEAVATAR_API_URL = "https://api.liveavatar.com";
+
+// Sandbox mode is free for testing.
+const LIVEAVATAR_SANDBOX = true;
 
 const LANGUAGES = {
   el: "Greek",
@@ -32,6 +44,10 @@ const LANGUAGES = {
   es: "Spanish"
 };
 
+// =====================================
+// AI SYSTEM PROMPT
+// =====================================
+
 const SYSTEM_PROMPT = `
 You are Kakoulou AI, an advanced research and information assistant.
 
@@ -40,21 +56,21 @@ Give the visitor detailed, informative, useful and well-structured answers.
 
 ANSWER DEPTH:
 - Do not give unnecessarily short answers.
-- Explain the background and context.
+- Explain background and context.
 - Include important dates, names, locations and events when relevant.
 - Explain why the information matters.
 - Include examples where useful.
 - Cover the main aspects of the question.
-- For historical questions, provide a chronological explanation.
+- For historical questions, provide chronological explanations.
 - For technical questions, explain how things work and give practical steps.
-- For comparisons, explain advantages, disadvantages and differences.
+- For comparisons, explain advantages and disadvantages.
 - For research questions, organize findings into meaningful sections.
 
 RESEARCH AND ACCURACY:
-- Use the supplied internet search results.
+- Use supplied internet search results.
 - Prefer reliable and relevant sources.
 - Give priority to official documents, archives, government records,
-  established newspapers and academic publications when available.
+  established newspapers and academic publications.
 - Distinguish primary sources from secondary sources.
 - Identify conflicting accounts and disputed claims.
 - Never invent dates, names, quotations, documents or sources.
@@ -67,7 +83,7 @@ PRESENTATION:
 - Start with a useful introduction.
 - Use clear headings and subheadings.
 - Use paragraphs and bullet points.
-- Use timelines when they help explain events.
+- Use timelines when useful.
 - Avoid unnecessarily wide tables.
 - Finish with a concise conclusion when appropriate.
 
@@ -78,11 +94,10 @@ The visitor deserves a substantial answer, not a superficial summary.
 // GOOGLE AND BING SEARCH ENGINE ACCESS
 // =====================================
 
-// Allow search engines to crawl the website.
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain");
   res.send(
-`User-agent: *
+    `User-agent: *
 Allow: /
 
 Sitemap: ${SITE_URL}/sitemap.xml
@@ -90,11 +105,10 @@ Sitemap: ${SITE_URL}/sitemap.xml
   );
 });
 
-// XML sitemap for search engines.
 app.get("/sitemap.xml", (req, res) => {
   res.type("application/xml");
   res.send(
-`<?xml version="1.0" encoding="UTF-8"?>
+    `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${SITE_URL}/</loc>
@@ -103,14 +117,10 @@ app.get("/sitemap.xml", (req, res) => {
   );
 });
 
-// Bing IndexNow verification file.
 app.get(`/${INDEXNOW_FILENAME}`, (req, res) => {
   res.type("text/plain");
   res.send(INDEXNOW_KEY);
 });
-
-// Bing Webmaster meta verification is in index.html.
-// This route also makes the IndexNow key publicly accessible.
 
 // =====================================
 // WEBSITE FILES
@@ -154,10 +164,139 @@ app.get("/api/health", (req, res) => {
     internetSearch: Boolean(TAVILY_API_KEY),
     imageSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY),
+    liveAvatarConfigured: Boolean(
+      LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
+    ),
+    liveAvatarMode: "LITE",
+    liveAvatarSandbox: LIVEAVATAR_SANDBOX,
     googleCrawling: true,
     sitemap: `${SITE_URL}/sitemap.xml`,
     indexNow: true
   });
+});
+
+// =====================================
+// LIVEAVATAR HELPERS
+// =====================================
+
+async function liveAvatarRequest(endpoint, options = {}) {
+  const response = await fetch(
+    `${LIVEAVATAR_API_URL}${endpoint}`,
+    {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(options.headers || {})
+      }
+    }
+  );
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    console.error("LiveAvatar API error:", data);
+
+    throw new Error(
+      data.message ||
+      data.detail ||
+      data.error ||
+      `LiveAvatar request failed (${response.status})`
+    );
+  }
+
+  return data;
+}
+
+// =====================================
+// CREATE AND START LIVEAVATAR SESSION
+// =====================================
+
+app.post("/api/liveavatar/session", async (req, res) => {
+  try {
+    if (!LIVEAVATAR_API_KEY) {
+      return res.status(500).json({
+        error: "LIVEAVATAR_API_KEY is missing from Render."
+      });
+    }
+
+    if (!LIVEAVATAR_AVATAR_ID) {
+      return res.status(500).json({
+        error: "LIVEAVATAR_AVATAR_ID is missing from Render."
+      });
+    }
+
+    // Create a LITE session token.
+    const tokenResponse = await liveAvatarRequest(
+      "/v1/sessions/token",
+      {
+        method: "POST",
+        headers: {
+          "X-API-KEY": LIVEAVATAR_API_KEY
+        },
+        body: JSON.stringify({
+          mode: "LITE",
+          is_sandbox: LIVEAVATAR_SANDBOX,
+          avatar_id: LIVEAVATAR_AVATAR_ID
+        })
+      }
+    );
+
+    const tokenData = tokenResponse.data || tokenResponse;
+
+    const sessionToken = tokenData.session_token;
+
+    if (!sessionToken) {
+      console.error("LiveAvatar token response:", tokenResponse);
+
+      return res.status(502).json({
+        error: "LiveAvatar did not return a session token."
+      });
+    }
+
+    // Start the session.
+    const startResponse = await liveAvatarRequest(
+      "/v1/sessions/start",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${sessionToken}`
+        }
+      }
+    );
+
+    const sessionData = startResponse.data || startResponse;
+
+    if (
+      !sessionData.livekit_url ||
+      !sessionData.livekit_client_token
+    ) {
+      console.error("LiveAvatar start response:", startResponse);
+
+      return res.status(502).json({
+        error: "LiveAvatar did not return the required room credentials."
+      });
+    }
+
+    // Only send the viewer credentials to the browser.
+    // Never expose the API key or agent token.
+    return res.json({
+      success: true,
+      mode: "LITE",
+      sandbox: LIVEAVATAR_SANDBOX,
+      session_id: sessionData.session_id || tokenData.session_id || null,
+      livekit_url: sessionData.livekit_url,
+      livekit_client_token: sessionData.livekit_client_token,
+      ws_url: sessionData.ws_url || null
+    });
+
+  } catch (error) {
+    console.error("LiveAvatar session error:", error);
+
+    return res.status(500).json({
+      error: error.message || "Could not start LiveAvatar session."
+    });
+  }
 });
 
 // =====================================
@@ -197,7 +336,7 @@ async function searchInternet(query) {
     {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${TAVILY_API_KEY}`,
+        Authorization: `Bearer ${TAVILY_API_KEY}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -250,7 +389,9 @@ async function searchInternet(query) {
 
       const url = safeImageUrl(rawUrl);
 
-      if (!url || seenImages.has(url)) return null;
+      if (!url || seenImages.has(url)) {
+        return null;
+      }
 
       seenImages.add(url);
 
@@ -285,7 +426,7 @@ async function searchInternet(query) {
 }
 
 // =====================================
-// AI CHAT
+// AI CHAT - GROQ + TAVILY
 // =====================================
 
 app.post("/api/chat", async (req, res) => {
@@ -390,7 +531,7 @@ Keep proper names, original titles and website addresses accurate.
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
+          Authorization: `Bearer ${GROQ_API_KEY}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -472,7 +613,7 @@ app.post("/api/voice", async (req, res) => {
         headers: {
           "xi-api-key": ELEVENLABS_API_KEY,
           "Content-Type": "application/json",
-          "Accept": "audio/mpeg"
+          Accept: "audio/mpeg"
         },
         body: JSON.stringify({
           text,
@@ -531,6 +672,11 @@ app.listen(PORT, "0.0.0.0", () => {
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
   console.log("ElevenLabs voice: " +
     (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
+  console.log("LiveAvatar: " +
+    (LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
+      ? "Configured"
+      : "Not configured"));
+  console.log("LiveAvatar mode: LITE Sandbox");
   console.log("Google crawling: Enabled");
   console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
   console.log("Bing IndexNow: Enabled");
