@@ -1,17 +1,23 @@
+
 {
   "name": "kakoulou-ai",
-  "version": "1.0.0",
-  "description": "Kakoulou AI with Flexatar V2 and ElevenLabs lip sync",
+  "version": "2.0.0",
+  "description": "Kakoulou AI with Flexatar and ElevenLabs voice",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "vite build"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@flexatar/scene-runtime": "latest",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "vite": "latest"
   }
 }
