@@ -17,6 +17,11 @@ const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
+const SITE_URL = "https://kakoulou-ai.onrender.com";
+
+const INDEXNOW_KEY = "17d0cd8fa11d54b467797adf8af2b2f5";
+const INDEXNOW_FILENAME = `${INDEXNOW_KEY}.txt`;
+
 const LANGUAGES = {
   el: "Greek",
   en: "English",
@@ -69,32 +74,59 @@ PRESENTATION:
 The visitor deserves a substantial answer, not a superficial summary.
 `;
 
-// ==========================================
-// INDEXNOW VERIFICATION
-// ==========================================
+// =====================================
+// GOOGLE AND BING SEARCH ENGINE ACCESS
+// =====================================
+
+// Allow search engines to crawl the website.
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain");
+  res.send(
+`User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`
+  );
+});
+
+// XML sitemap for search engines.
+app.get("/sitemap.xml", (req, res) => {
+  res.type("application/xml");
+  res.send(
+`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${SITE_URL}/</loc>
+  </url>
+</urlset>`
+  );
+});
+
+// Bing IndexNow verification file.
+app.get(`/${INDEXNOW_FILENAME}`, (req, res) => {
+  res.type("text/plain");
+  res.send(INDEXNOW_KEY);
+});
+
+// Bing Webmaster meta verification is in index.html.
+// This route also makes the IndexNow key publicly accessible.
+
+// =====================================
+// WEBSITE FILES
+// =====================================
 
 app.get(
-  "/17d0cd8fa11d54b467797adf8af2b2f5.txt",
+  "/2bf95625-2354-47c7-96b2-e009fb3e43a1.png",
   (req, res) => {
-    res.type("text/plain");
     res.sendFile(
       path.join(
         __dirname,
-        "17d0cd8fa11d54b467797adf8af2b2f5.txt"
+        "2bf95625-2354-47c7-96b2-e009fb3e43a1.png"
       )
     );
   }
 );
-
-// ==========================================
-// WEBSITE FILES
-// ==========================================
-
-app.get("/2bf95625-2354-47c7-96b2-e009fb3e43a1.png", (req, res) => {
-  res.sendFile(
-    path.join(__dirname, "2bf95625-2354-47c7-96b2-e009fb3e43a1.png")
-  );
-});
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
@@ -108,9 +140,9 @@ app.get("/style.css", (req, res) => {
   res.sendFile(path.join(__dirname, "style.css"));
 });
 
-// ==========================================
+// =====================================
 // HEALTH CHECK
-// ==========================================
+// =====================================
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -121,9 +153,16 @@ app.get("/api/health", (req, res) => {
     supportedLanguages: Object.keys(LANGUAGES),
     internetSearch: Boolean(TAVILY_API_KEY),
     imageSearch: Boolean(TAVILY_API_KEY),
-    voice: Boolean(ELEVENLABS_API_KEY)
+    voice: Boolean(ELEVENLABS_API_KEY),
+    googleCrawling: true,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    indexNow: true
   });
 });
+
+// =====================================
+// IMAGE URL VALIDATION
+// =====================================
 
 function safeImageUrl(value) {
   try {
@@ -139,9 +178,9 @@ function safeImageUrl(value) {
   }
 }
 
-// ==========================================
+// =====================================
 // INTERNET SEARCH
-// ==========================================
+// =====================================
 
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
@@ -153,22 +192,25 @@ async function searchInternet(query) {
     };
   }
 
-  const response = await fetch("https://api.tavily.com/search", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${TAVILY_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      query,
-      topic: "general",
-      search_depth: "advanced",
-      max_results: 10,
-      include_answer: false,
-      include_images: true,
-      include_image_descriptions: true
-    })
-  });
+  const response = await fetch(
+    "https://api.tavily.com/search",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${TAVILY_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        query,
+        topic: "general",
+        search_depth: "advanced",
+        max_results: 10,
+        include_answer: false,
+        include_images: true,
+        include_image_descriptions: true
+      })
+    }
+  );
 
   const data = await response.json();
 
@@ -242,9 +284,9 @@ async function searchInternet(query) {
   };
 }
 
-// ==========================================
+// =====================================
 // AI CHAT
-// ==========================================
+// =====================================
 
 app.post("/api/chat", async (req, res) => {
   try {
@@ -397,9 +439,9 @@ Keep proper names, original titles and website addresses accurate.
   }
 });
 
-// ==========================================
+// =====================================
 // ELEVENLABS VOICE
-// ==========================================
+// =====================================
 
 app.post("/api/voice", async (req, res) => {
   try {
@@ -473,9 +515,9 @@ app.post("/api/voice", async (req, res) => {
   }
 });
 
-// ==========================================
+// =====================================
 // START SERVER
-// ==========================================
+// =====================================
 
 const PORT = process.env.PORT || 10000;
 
@@ -489,4 +531,7 @@ app.listen(PORT, "0.0.0.0", () => {
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
   console.log("ElevenLabs voice: " +
     (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
+  console.log("Google crawling: Enabled");
+  console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
+  console.log("Bing IndexNow: Enabled");
 });
