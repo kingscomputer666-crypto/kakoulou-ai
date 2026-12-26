@@ -1,4 +1,3 @@
-
 const form = document.querySelector("#composer");
 const input = document.querySelector("#message");
 const chat = document.querySelector("#chat");
@@ -826,11 +825,10 @@ async function submit(text = input.value) {
       throw new Error(data.error || "AI service unavailable");
     }
 
-    // Images appear first, followed by the written research.
     pending.innerHTML = "";
 
     addImageGallery(pending, data.images);
-    
+
     const answer = document.createElement("div");
     answer.className = "kakoulou-answer-text";
     answer.innerHTML = renderMarkdown(data.reply);
@@ -871,5 +869,383 @@ input.addEventListener("keydown", event => {
     form.requestSubmit();
   }
 });
+
+
+/* ================= LIVEAVATAR LITE VIDEO =================
+   Connects the browser to the LiveKit video room returned by
+   /api/liveavatar/session.
+   The backend must separately send PCM 24 kHz audio to the
+   LiveAvatar WebSocket for lip-sync.
+=========================================================== */
+
+let liveAvatarRoom = null;
+let liveAvatarVideo = null;
+let liveAvatarConnectButton = null;
+let liveAvatarStatus = null;
+let liveAvatarConnected = false;
+
+function createLiveAvatarPanel() {
+  if (document.querySelector("#kakoulouLiveAvatarPanel")) return;
+
+  const panel = document.createElement("section");
+  panel.id = "kakoulouLiveAvatarPanel";
+
+  panel.innerHTML = `
+    <div class="kakoulou-avatar-heading">
+      <div>
+        <strong>Kakoulou Live Avatar</strong>
+        <div id="kakoulouLiveAvatarStatus" role="status">
+          Video avatar is disconnected
+        </div>
+      </div>
+      <button type="button" id="kakoulouLiveAvatarConnect">
+        Connect avatar
+      </button>
+    </div>
+
+    <div class="kakoulou-avatar-screen" id="kakoulouAvatarScreen">
+      <div class="kakoulou-avatar-placeholder">
+        Your live Kakoulou avatar will appear here.
+      </div>
+    </div>
+  `;
+
+  const styles = document.createElement("style");
+
+  styles.textContent = `
+    #kakoulouLiveAvatarPanel {
+      width: 100%;
+      margin: 16px 0;
+      padding: 14px;
+      background: #071e2d;
+      border: 1px solid #17435a;
+      border-radius: 16px;
+      color: #fff;
+      box-sizing: border-box;
+    }
+
+    .kakoulou-avatar-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .kakoulou-avatar-heading strong {
+      font-size: 16px;
+      color: #fff;
+    }
+
+    #kakoulouLiveAvatarStatus {
+      font-size: 12px;
+      color: #b8d0dc;
+      margin-top: 4px;
+    }
+
+    #kakoulouLiveAvatarConnect {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 14px;
+      background: #12a6a6;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #kakoulouLiveAvatarConnect:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .kakoulou-avatar-screen {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 180px;
+      max-height: 520px;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #03111b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kakoulou-avatar-screen video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #03111b;
+    }
+
+    .kakoulou-avatar-placeholder {
+      padding: 20px;
+      text-align: center;
+      color: #a9c2ce;
+      font-size: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .kakoulou-avatar-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .kakoulou-avatar-heading button {
+        width: 100%;
+      }
+    }
+  `;
+
+  document.head.appendChild(styles);
+
+  if (portrait?.parentElement) {
+    portrait.insertAdjacentElement("afterend", panel);
+  } else if (chat?.parentElement) {
+    chat.parentElement.insertBefore(panel, chat);
+  } else {
+    document.body.prepend(panel);
+  }
+
+  liveAvatarConnectButton =
+    panel.querySelector("#kakoulouLiveAvatarConnect");
+
+  liveAvatarStatus =
+    panel.querySelector("#kakoulouLiveAvatarStatus");
+
+  liveAvatarConnectButton.addEventListener(
+    "click",
+    toggleLiveAvatar
+  );
+}
+
+function setLiveAvatarStatus(message) {
+  if (liveAvatarStatus) {
+    liveAvatarStatus.textContent = message;
+  }
+}
+
+function getLiveAvatarPayload(data) {
+  return data?.data && typeof data.data === "object"
+    ? data.data
+    : data;
+}
+
+async function connectLiveAvatar() {
+  if (liveAvatarConnected) return;
+
+  liveAvatarConnectButton.disabled = true;
+  liveAvatarConnectButton.textContent = "Connecting…";
+
+  setLiveAvatarStatus(
+    "Creating your secure LiveAvatar session…"
+  );
+
+  try {
+    const response = await fetch("/api/liveavatar/session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({})
+    });
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (_) {
+      throw new Error(
+        "The server returned an invalid response."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.error ||
+        result.message ||
+        `LiveAvatar session failed (${response.status}).`
+      );
+    }
+
+    const session = getLiveAvatarPayload(result);
+
+    const livekitUrl =
+      session.livekit_url ||
+      session.livekitUrl;
+
+    const clientToken =
+      session.livekit_client_token ||
+      session.livekitClientToken;
+
+    if (!livekitUrl || !clientToken) {
+      throw new Error(
+        "The server did not return livekit_url and livekit_client_token. Check /api/liveavatar/session in server.js."
+      );
+    }
+
+    setLiveAvatarStatus(
+      "Loading the LiveKit video connection…"
+    );
+
+    // Load the browser-compatible LiveKit SDK.
+    const livekit = await import(
+      "https://esm.sh/livekit-client@2.15.6"
+    );
+
+    const Room = livekit.Room;
+    const RoomEvent = livekit.RoomEvent;
+
+    if (!Room) {
+      throw new Error(
+        "Could not load the LiveKit browser SDK."
+      );
+    }
+
+    liveAvatarRoom = new Room({
+      adaptiveStream: true,
+      dynacast: true
+    });
+
+    liveAvatarRoom.on(
+      RoomEvent.TrackSubscribed,
+      track => {
+        if (track.kind === "video") {
+          const screen = document.querySelector(
+            "#kakoulouAvatarScreen"
+          );
+
+          screen.innerHTML = "";
+
+          liveAvatarVideo = track.attach();
+          liveAvatarVideo.autoplay = true;
+          liveAvatarVideo.playsInline = true;
+          liveAvatarVideo.muted = true;
+
+          screen.appendChild(liveAvatarVideo);
+
+          liveAvatarVideo.play().catch(() => {});
+
+        } else if (track.kind === "audio") {
+          const audioElement = track.attach();
+
+          audioElement.autoplay = true;
+          audioElement.style.display = "none";
+
+          document.body.appendChild(audioElement);
+        }
+      }
+    );
+
+    liveAvatarRoom.on(
+      RoomEvent.TrackUnsubscribed,
+      track => {
+        track.detach().forEach(element => element.remove());
+      }
+    );
+
+    liveAvatarRoom.on(
+      RoomEvent.Disconnected,
+      () => {
+        liveAvatarConnected = false;
+
+        liveAvatarConnectButton.textContent =
+          "Connect avatar";
+
+        setLiveAvatarStatus(
+          "Avatar video disconnected."
+        );
+      }
+    );
+
+    await liveAvatarRoom.connect(
+      livekitUrl,
+      clientToken
+    );
+
+    liveAvatarConnected = true;
+
+    liveAvatarConnectButton.textContent =
+      "Disconnect video";
+
+    setLiveAvatarStatus(
+      "Connected. Waiting for Kakoulou's video stream…"
+    );
+
+  } catch (error) {
+    console.error(
+      "LiveAvatar connection error:",
+      error
+    );
+
+    setLiveAvatarStatus(
+      error.message ||
+      "Could not connect to LiveAvatar."
+    );
+
+    liveAvatarConnectButton.textContent =
+      "Try again";
+
+    if (liveAvatarRoom) {
+      try {
+        await liveAvatarRoom.disconnect();
+      } catch (_) {}
+
+      liveAvatarRoom = null;
+    }
+
+    liveAvatarConnected = false;
+
+  } finally {
+    liveAvatarConnectButton.disabled = false;
+  }
+}
+
+async function disconnectLiveAvatar() {
+  if (liveAvatarRoom) {
+    try {
+      await liveAvatarRoom.disconnect();
+    } catch (error) {
+      console.warn(
+        "LiveAvatar disconnect:",
+        error
+      );
+    }
+  }
+
+  liveAvatarRoom = null;
+  liveAvatarConnected = false;
+  liveAvatarVideo = null;
+
+  const screen = document.querySelector(
+    "#kakoulouAvatarScreen"
+  );
+
+  if (screen) {
+    screen.innerHTML = `
+      <div class="kakoulou-avatar-placeholder">
+        Your live Kakoulou avatar will appear here.
+      </div>
+    `;
+  }
+
+  liveAvatarConnectButton.textContent =
+    "Connect avatar";
+
+  setLiveAvatarStatus(
+    "Video avatar disconnected. The server session may remain active until it expires."
+  );
+}
+
+async function toggleLiveAvatar() {
+  if (liveAvatarConnected) {
+    await disconnectLiveAvatar();
+  } else {
+    await connectLiveAvatar();
+  }
+}
+
+createLiveAvatarPanel();
 
 updateLanguageInterface();
