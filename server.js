@@ -19,7 +19,8 @@ const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 
 const LIVEAVATAR_API_KEY = process.env.LIVEAVATAR_API_KEY;
-const LIVEAVATAR_AVATAR_ID = process.env.LIVEAVATAR_AVATAR_ID;
+const LIVEAVATAR_CONFIGURED_AVATAR_ID =
+  process.env.LIVEAVATAR_AVATAR_ID;
 
 const ELEVENLABS_VOICE_ID = "htpnPWdm8xHtoN1CNqo7";
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -31,8 +32,14 @@ const INDEXNOW_FILENAME = `${INDEXNOW_KEY}.txt`;
 
 const LIVEAVATAR_API_URL = "https://api.liveavatar.com";
 
-// Sandbox mode is free for testing.
+// Sandbox configuration
 const LIVEAVATAR_SANDBOX = true;
+const LIVEAVATAR_SANDBOX_AVATAR_ID =
+  "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
+
+const LIVEAVATAR_AVATAR_ID = LIVEAVATAR_SANDBOX
+  ? LIVEAVATAR_SANDBOX_AVATAR_ID
+  : LIVEAVATAR_CONFIGURED_AVATAR_ID;
 
 const LANGUAGES = {
   el: "Greek",
@@ -165,8 +172,12 @@ app.get("/api/health", (req, res) => {
     imageSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY),
     liveAvatarConfigured: Boolean(
-      LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
+      LIVEAVATAR_API_KEY &&
+      (LIVEAVATAR_SANDBOX || LIVEAVATAR_CONFIGURED_AVATAR_ID)
     ),
+    liveAvatarAvatarSource: LIVEAVATAR_SANDBOX
+      ? "official-sandbox"
+      : "environment",
     liveAvatarMode: "LITE",
     liveAvatarSandbox: LIVEAVATAR_SANDBOX,
     googleCrawling: true,
@@ -185,24 +196,53 @@ async function liveAvatarRequest(endpoint, options = {}) {
     {
       ...options,
       headers: {
-        "Content-Type": "application/json",
         Accept: "application/json",
+        "Content-Type": "application/json",
         ...(options.headers || {})
       }
     }
   );
 
-  const data = await response.json().catch(() => ({}));
+  const responseText = await response.text();
+  let data = {};
+
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      data = {
+        raw_response: responseText.slice(0, 4000)
+      };
+    }
+  }
 
   if (!response.ok) {
-    console.error("LIVEAVATAR FULL ERROR:", JSON.stringify(data, null, 2));
+    console.error(
+      "LIVEAVATAR API FAILURE",
+      JSON.stringify(
+        {
+          endpoint,
+          status: response.status,
+          statusText: response.statusText,
+          response: data
+        },
+        null,
+        2
+      )
+    );
 
-    throw new Error(
+    const error = new Error(
       data.message ||
+      data.detail?.[0]?.msg ||
       data.detail ||
       data.error ||
-      `LiveAvatar request failed (${response.status})`
+      `LiveAvatar returned HTTP ${response.status}`
     );
+
+    error.status = response.status;
+    error.upstream = data;
+
+    throw error;
   }
 
   return data;
@@ -226,7 +266,15 @@ app.post("/api/liveavatar/session", async (req, res) => {
       });
     }
 
-    // Create a LITE session token.
+    console.log("Starting LiveAvatar LITE session", {
+      sandbox: LIVEAVATAR_SANDBOX,
+      avatarSource: LIVEAVATAR_SANDBOX
+        ? "official-sandbox"
+        : "environment"
+    });
+
+    // Step 1: Create a LITE session token.
+
     const tokenResponse = await liveAvatarRequest(
       "/v1/sessions/token",
       {
@@ -243,18 +291,21 @@ app.post("/api/liveavatar/session", async (req, res) => {
     );
 
     const tokenData = tokenResponse.data || tokenResponse;
-
     const sessionToken = tokenData.session_token;
 
     if (!sessionToken) {
-      console.error("LiveAvatar token response:", tokenResponse);
+      console.error(
+        "LiveAvatar token response missing session_token:",
+        JSON.stringify(tokenResponse, null, 2)
+      );
 
       return res.status(502).json({
-        error: "LiveAvatar did not return a session token."
+        error: "LiveAvatar did not return a session token. Check Render logs."
       });
     }
 
-    // Start the session.
+    // Step 2: Start the session.
+
     const startResponse = await liveAvatarRequest(
       "/v1/sessions/start",
       {
@@ -271,30 +322,43 @@ app.post("/api/liveavatar/session", async (req, res) => {
       !sessionData.livekit_url ||
       !sessionData.livekit_client_token
     ) {
-      console.error("LiveAvatar start response:", startResponse);
+      console.error(
+        "LiveAvatar start response missing LiveKit credentials:",
+        JSON.stringify(startResponse, null, 2)
+      );
 
       return res.status(502).json({
-        error: "LiveAvatar did not return the required room credentials."
+        error:
+          "LiveAvatar started without returning the required LiveKit room credentials."
       });
     }
 
-    // Only send the viewer credentials to the browser.
-    // Never expose the API key or agent token.
+    // Only send viewer credentials to the browser.
+
     return res.json({
       success: true,
       mode: "LITE",
       sandbox: LIVEAVATAR_SANDBOX,
-      session_id: sessionData.session_id || tokenData.session_id || null,
+      session_id:
+        sessionData.session_id ||
+        tokenData.session_id ||
+        null,
       livekit_url: sessionData.livekit_url,
       livekit_client_token: sessionData.livekit_client_token,
       ws_url: sessionData.ws_url || null
     });
 
   } catch (error) {
-    console.error("LiveAvatar session error:", error);
+    console.error(
+      "LiveAvatar session error:",
+      error.message
+    );
 
-    return res.status(500).json({
-      error: error.message || "Could not start LiveAvatar session."
+    return res.status(502).json({
+      error:
+        error.message ||
+        "Could not start LiveAvatar session.",
+      upstreamStatus: error.status || null
     });
   }
 });
@@ -355,7 +419,9 @@ async function searchInternet(query) {
 
   if (!response.ok) {
     throw new Error(
-      data.detail || data.message || "Internet search failed."
+      data.detail ||
+      data.message ||
+      "Internet search failed."
     );
   }
 
@@ -364,14 +430,18 @@ async function searchInternet(query) {
     url: String(item.url || ""),
     content: String(item.content || ""),
     score: item.score || null,
-    images: Array.isArray(item.images) ? item.images : []
+    images: Array.isArray(item.images)
+      ? item.images
+      : []
   }));
 
   const allImages = [
     ...(Array.isArray(data.images) ? data.images : []),
     ...results.flatMap(result =>
       result.images.map(image => ({
-        ...(typeof image === "string" ? { url: image } : image),
+        ...(typeof image === "string"
+          ? { url: image }
+          : image),
         sourceTitle: result.title,
         sourceUrl: result.url
       }))
@@ -398,7 +468,10 @@ async function searchInternet(query) {
       return {
         url,
         description: String(
-          item?.description || item?.alt || item?.title || ""
+          item?.description ||
+          item?.alt ||
+          item?.title ||
+          ""
         ).slice(0, 250),
         sourceTitle: String(item?.sourceTitle || ""),
         sourceUrl: String(item?.sourceUrl || "")
@@ -414,7 +487,9 @@ async function searchInternet(query) {
     }))
     .filter(item => safeImageUrl(item.url))
     .filter((item, index, array) =>
-      array.findIndex(other => other.url === item.url) === index
+      array.findIndex(
+        other => other.url === item.url
+      ) === index
     );
 
   return {
@@ -440,7 +515,12 @@ app.post("/api/chat", async (req, res) => {
     const incoming = Array.isArray(req.body.messages)
       ? req.body.messages.slice(-20)
       : req.body.message
-        ? [{ role: "user", content: req.body.message }]
+        ? [
+            {
+              role: "user",
+              content: req.body.message
+            }
+          ]
         : [];
 
     if (!incoming.length) {
@@ -449,7 +529,9 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const requestedLanguage = String(req.body.language || "el");
+    const requestedLanguage = String(
+      req.body.language || "el"
+    );
 
     const language = LANGUAGES[requestedLanguage]
       ? LANGUAGES[requestedLanguage]
@@ -459,7 +541,9 @@ app.post("/api/chat", async (req, res) => {
       .reverse()
       .find(message => message.role !== "assistant");
 
-    const userQuestion = String(lastUserMessage?.content || "");
+    const userQuestion = String(
+      lastUserMessage?.content || ""
+    );
 
     let searchStatus = "unavailable";
 
@@ -521,7 +605,10 @@ Keep proper names, original titles and website addresses accurate.
           searchContext
       },
       ...incoming.map(message => ({
-        role: message.role === "assistant" ? "assistant" : "user",
+        role:
+          message.role === "assistant"
+            ? "assistant"
+            : "user",
         content: String(message.content || "")
       }))
     ];
@@ -549,7 +636,9 @@ Keep proper names, original titles and website addresses accurate.
       console.error("Groq error:", data);
 
       return res.status(response.status).json({
-        error: data.error?.message || "AI connection failed."
+        error:
+          data.error?.message ||
+          "AI connection failed."
       });
     }
 
@@ -592,7 +681,9 @@ app.post("/api/voice", async (req, res) => {
       });
     }
 
-    const text = String(req.body.text || "").trim();
+    const text = String(
+      req.body.text || ""
+    ).trim();
 
     if (!text) {
       return res.status(400).json({
@@ -602,7 +693,8 @@ app.post("/api/voice", async (req, res) => {
 
     if (text.length > 5000) {
       return res.status(400).json({
-        error: "Text is too long. Maximum 5000 characters."
+        error:
+          "Text is too long. Maximum 5000 characters."
       });
     }
 
@@ -630,10 +722,15 @@ app.post("/api/voice", async (req, res) => {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("ElevenLabs error:", errorText);
+
+      console.error(
+        "ElevenLabs error:",
+        errorText
+      );
 
       return res.status(response.status).json({
-        error: "ElevenLabs could not generate the voice."
+        error:
+          "ElevenLabs could not generate the voice."
       });
     }
 
@@ -642,7 +739,10 @@ app.post("/api/voice", async (req, res) => {
     );
 
     res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Content-Length", audioBuffer.length);
+    res.setHeader(
+      "Content-Length",
+      audioBuffer.length
+    );
     res.setHeader("Cache-Control", "no-store");
 
     return res.send(audioBuffer);
@@ -663,19 +763,37 @@ app.post("/api/voice", async (req, res) => {
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("Kakoulou AI server started on port " + PORT);
+  console.log(
+    "Kakoulou AI server started on port " + PORT
+  );
+
   console.log("Engine: Groq");
   console.log("Model: " + MODEL);
-  console.log("Internet search: " +
-    (TAVILY_API_KEY ? "Enabled" : "Not configured"));
-  console.log("Image search: " +
-    (TAVILY_API_KEY ? "Enabled" : "Not configured"));
-  console.log("ElevenLabs voice: " +
-    (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
-  console.log("LiveAvatar: " +
+
+  console.log(
+    "Internet search: " +
+    (TAVILY_API_KEY ? "Enabled" : "Not configured")
+  );
+
+  console.log(
+    "Image search: " +
+    (TAVILY_API_KEY ? "Enabled" : "Not configured")
+  );
+
+  console.log(
+    "ElevenLabs voice: " +
+    (ELEVENLABS_API_KEY
+      ? "Configured"
+      : "Not configured")
+  );
+
+  console.log(
+    "LiveAvatar: " +
     (LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
       ? "Configured"
-      : "Not configured"));
+      : "Not configured")
+  );
+
   console.log("LiveAvatar mode: LITE Sandbox");
   console.log("Google crawling: Enabled");
   console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
