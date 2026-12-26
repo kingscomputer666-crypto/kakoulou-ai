@@ -3,19 +3,14 @@
 <html lang="el">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#061b2b">
-  <meta name="description" content="Κακουλού AI - Προσωπική βοηθός τεχνητής νοημοσύνης.">
-  <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE">
-  <title>Κακουλού AI</title>
+  <meta name="description" content="Kakoulou AI — Your intelligent Greek and English AI assistant.">
+  <title>KAKOULOU AI</title>
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-7G90X4HQYM');
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     * { box-sizing: border-box; }
@@ -23,249 +18,204 @@
     body {
       margin: 0;
       min-height: 100vh;
-      color: #e8f7ff;
+      font-family: Inter, Arial, sans-serif;
+      color: #eaf5fb;
       background:
-        radial-gradient(ellipse at 50% 20%, #124b69, transparent 55%),
-        linear-gradient(145deg, #061725, #082b43 55%, #041521);
-      font-family: Arial, sans-serif;
+        radial-gradient(ellipse at top, #123c53 0%, transparent 55%),
+        linear-gradient(160deg, #061b2b, #071522 75%);
     }
 
-    .shell {
-      width: min(900px, 94%);
+    .page {
+      width: min(100% - 24px, 900px);
       margin: auto;
-      padding: 22px 0 35px;
+      padding: 25px 0 35px;
     }
 
-    .topbar {
+    header {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 18px 4px 24px;
-      border-bottom: 1px solid #28617b;
-    }
-
-    .logo {
-      width: 62px;
-      height: 62px;
-      display: grid;
-      place-items: center;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #16b9d1, #4564df);
-      color: white;
-      font-size: 34px;
-      font-weight: bold;
-    }
-
-    .topbar h1 {
-      margin: 0;
-      font-size: 23px;
-      letter-spacing: 2px;
-    }
-
-    .topbar p {
-      margin: 6px 0 0;
-      color: #a9ccdc;
-      font-size: 14px;
-    }
-
-    .welcome {
-      text-align: center;
-      padding: 35px 12px;
-    }
-
-    .hero-banner {
-      display: block;
-      width: min(100%, 520px);
-      margin: 0 auto 24px;
-      padding: 10px;
-      border: 1px solid #28617b;
-      border-radius: 24px;
-      background: linear-gradient(145deg, #0b3047, #061725);
-      box-shadow: 0 10px 40px #0006;
-      transition: transform .35s ease, filter .35s ease;
-    }
-
-    .hero-banner.is-speaking {
-      animation: kakoulou-speaking 1.4s ease-in-out infinite;
-    }
-
-    #flexatarCanvas {
-      display: block;
-      width: 100%;
-      height: 390px;
-      border-radius: 16px;
-      background: radial-gradient(ellipse at 50% 35%, #164e67, #071d2c 72%);
-    }
-
-    #flexatarStatus {
-      min-height: 22px;
-      margin: 10px auto 0;
-      color: #9cc8d8;
-      font-size: 13px;
-    }
-
-    .powered-by-flexatar {
-      margin-top: 10px;
-      color: #789dad;
-      font-size: 11px;
-    }
-
-    @keyframes kakoulou-speaking {
-      0%, 100% {
-        transform: translateY(0) scale(1);
-        filter: brightness(1);
-      }
-      50% {
-        transform: translateY(-4px) scale(1.012);
-        filter: brightness(1.06);
-      }
-    }
-
-    .welcome h2 {
-      font-size: clamp(27px, 5vw, 39px);
-      margin: 15px 0;
-    }
-
-    .welcome p {
-      color: #b7d4e4;
-      font-size: 18px;
-      line-height: 1.6;
-    }
-
-    button, select {
-      cursor: pointer;
-      font-size: 16px;
-      font-weight: 600;
-      transition: .2s ease;
-    }
-
-    button:hover {
-      filter: brightness(1.15);
-      transform: translateY(-1px);
-    }
-
-    #speakWelcome {
-      padding: 13px 22px;
-      border: 1px solid #37d9d0;
-      border-radius: 30px;
-      background: #0c6075;
-      color: white;
-    }
-
-    .language-area {
-      margin: 24px auto 10px;
-      max-width: 340px;
-    }
-
-    .language-label {
-      display: block;
-      margin-bottom: 10px;
-      color: #b7d4e4;
-      font-size: 15px;
-    }
-
-    #languageSelect {
-      width: 100%;
-      padding: 14px 18px;
-      border: 1px solid #40cfc6;
-      border-radius: 25px;
-      background: #103750;
-      color: #e8f7ff;
-      outline: none;
-      font-size: 17px;
-    }
-
-    #languageSelect:focus {
-      border-color: #42e1d3;
-      box-shadow: 0 0 0 3px #42e1d322;
-    }
-
-    .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
+      justify-content: space-between;
       gap: 12px;
-      margin-top: 30px;
-    }
-
-    .suggestions button {
-      padding: 13px 19px;
-      border: 1px solid #39718b;
-      border-radius: 30px;
-      background: #103750;
-      color: #d9f2ff;
-    }
-
-    .chat {
-      min-height: 180px;
-      padding: 20px 0;
-    }
-
-    #messages {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
       margin-bottom: 22px;
     }
 
-    .bubble {
-      max-width: 90%;
-      padding: 15px 18px;
+    .brand {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #f1fbff;
+    }
+
+    .brand span { color: #58c8e8; }
+
+    select {
+      color: #eaf5fb;
+      background: #102c40;
+      border: 1px solid #31566b;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 20px 10px 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(29px, 6vw, 46px);
+      margin: 0 0 10px;
+      letter-spacing: -1px;
+    }
+
+    .hero h1 span { color: #62cce8; }
+
+    .hero p {
+      max-width: 600px;
+      margin: auto;
+      color: #b7cfdd;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .avatar-container {
+      width: min(100%, 520px);
+      margin: 20px auto;
+      border: 1px solid #244c63;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #061b2b;
+      box-shadow: 0 15px 45px rgba(0,0,0,.25);
+    }
+
+    #kakoulouFlexatarCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #kakoulouFlexatarStatus {
+      color: #a9c5d5;
+      text-align: center;
+      font-size: 12px;
+      padding: 9px;
+    }
+
+    .welcome-button {
+      border: 1px solid #52badc;
+      background: linear-gradient(135deg, #167a9c, #14516d);
+      color: white;
+      border-radius: 30px;
+      padding: 13px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .welcome-button:active { transform: scale(.98); }
+
+    .chat-panel {
+      margin-top: 25px;
+      border: 1px solid #23475c;
       border-radius: 18px;
-      line-height: 1.6;
-      white-space: pre-wrap;
+      background: rgba(8, 29, 45, .92);
+      overflow: hidden;
+    }
+
+    .chat-heading {
+      padding: 17px 18px;
+      border-bottom: 1px solid #23475c;
+      font-weight: 700;
+      color: #dff6ff;
+    }
+
+    #chat {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      padding: 18px;
+      min-height: 150px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .bubble {
+      padding: 13px 16px;
+      border-radius: 15px;
+      max-width: 90%;
+      line-height: 1.65;
       overflow-wrap: anywhere;
     }
 
     .bubble.user {
       align-self: flex-end;
-      background: #126d91;
+      background: #145d7b;
       color: white;
+      border-bottom-right-radius: 4px;
     }
 
     .bubble.assistant {
-      align-self: flex-start;
-      background: #123b51;
-      border: 1px solid #28617b;
-      color: #e5f7ff;
+      align-self: stretch;
+      background: white;
+      color: #202123;
+      border: 1px solid #ddd;
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.assistant p { color: #202123; }
+    .bubble.assistant h1,
+    .bubble.assistant h2,
+    .bubble.assistant h3 { color: #17212a; }
+
+    .bubble.assistant a {
+      color: #1268a0;
+      overflow-wrap: anywhere;
+    }
+
+    .bubble.assistant pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #edf2f5;
+      padding: 12px;
+      border-radius: 8px;
+      color: #202123;
+    }
+
+    #status {
+      padding: 10px 17px;
+      font-size: 12px;
+      color: #9fc5d8;
     }
 
     #composer {
       display: flex;
-      gap: 12px;
-      align-items: stretch;
-      width: 100%;
+      gap: 9px;
+      padding: 13px;
+      border-top: 1px solid #23475c;
     }
 
     #message {
       flex: 1;
       min-width: 0;
-      min-height: 64px;
-      padding: 18px 22px;
-      border: 2px solid #287b96;
-      border-radius: 22px;
+      color: #f3fbff;
+      background: #102c40;
+      border: 1px solid #31566b;
+      border-radius: 13px;
+      padding: 14px;
+      font: inherit;
       outline: none;
-      background: #0b263a;
-      color: white;
-      font-size: 17px;
     }
 
-    #message:focus {
-      border-color: #42e1d3;
-      box-shadow: 0 0 0 3px #42e1d322;
-    }
-
-    #message::placeholder {
-      color: #9ab9c9;
-    }
+    #message:focus { border-color: #57c5e5; }
 
     #send {
-      min-width: 112px;
-      padding: 15px 20px;
-      border: none;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #11b9c9, #3978db);
+      background: #1683a8;
       color: white;
+      border: none;
+      border-radius: 13px;
+      padding: 0 20px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     #send:disabled {
@@ -273,149 +223,85 @@
       cursor: wait;
     }
 
-    #status {
-      min-height: 22px;
-      margin-top: 12px;
-      color: #91c6d9;
-      font-size: 13px;
-    }
-
-    .speaker-button {
-      display: block;
-      margin-top: 12px;
-      padding: 8px 13px;
-      border: 1px solid #40cfc6;
-      border-radius: 20px;
-      background: #0d5264;
-      color: white;
-    }
-
     footer {
-      padding-top: 25px;
       text-align: center;
-      color: #82aabd;
-      font-size: 13px;
+      color: #7695a7;
+      font-size: 12px;
+      padding: 24px 0 5px;
     }
 
-    @media (max-width: 550px) {
-      .shell { width: 92%; }
-      .topbar h1 { font-size: 19px; }
-      .topbar p { font-size: 12px; }
-      .welcome { padding-top: 30px; }
-      #composer { flex-direction: column; }
-      #message { width: 100%; }
-      #send { width: 100%; min-height: 54px; }
-      .bubble { max-width: 100%; }
-      .hero-banner { width: 100%; }
-      #flexatarCanvas { height: 340px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .hero-banner.is-speaking { animation: none; }
+    @media (max-width: 520px) {
+      .page { width: min(100% - 16px, 900px); }
+      .brand { font-size: 19px; }
+      #composer { gap: 6px; padding: 9px; }
+      #send { padding: 0 13px; }
+      #message { padding: 12px; }
     }
   </style>
 </head>
 
 <body>
-  <main class="shell">
+  <main class="page">
 
-    <header class="topbar">
-      <div class="logo">K</div>
-      <div>
-        <h1>KAKOULOU AI</h1>
-        <p>Η προσωπική σας βοηθός τεχνητής νοημοσύνης</p>
-      </div>
+    <header>
+      <div class="brand">KAKOULOU <span>AI</span></div>
+
+      <select id="languageSelect" aria-label="Select language">
+        <option value="el">Ελληνικά</option>
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+        <option value="ru">Русский</option>
+        <option value="uk">Українська</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+      </select>
     </header>
 
-    <section class="welcome" id="welcome">
-
-      <div class="hero-banner" id="kakoulouPortrait">
-        <canvas
-          id="flexatarCanvas"
-          aria-label="Η ζωντανή ψηφιακή παρουσία της Κακουλούς">
-        </canvas>
-
-        <div id="flexatarStatus" role="status" aria-live="polite">
-          Φορτώνεται η ζωντανή Κακουλού…
-        </div>
-      </div>
-
-      <h2>Η Κακουλού σας καλωσορίζει!</h2>
-
-      <p>
-        Είμαι η προσωπική σας βοηθός τεχνητής νοημοσύνης.
-        Ρωτήστε με ό,τι θέλετε!
+    <section class="hero">
+      <h1>Kakoulou <span>welcomes you</span></h1>
+      <p id="welcome">
+        Καλώς ήρθατε! Είμαι η Κακουλού. Ρωτήστε με ό,τι θέλετε.
       </p>
-
-      <button id="speakWelcome" type="button">
-        🔊 Enable sound / Ακούστε την Κακουλού
-      </button>
-
-      <div class="powered-by-flexatar">
-        Powered by Flexatar
-      </div>
-
-      <div class="language-area">
-        <label class="language-label" for="languageSelect">
-          🌐 Επιλέξτε γλώσσα / Choose language
-        </label>
-
-        <select id="languageSelect" aria-label="Choose language">
-          <option value="el">🇬🇷 Ελληνικά</option>
-          <option value="en">🇬🇧 English</option>
-          <option value="zh">🇨🇳 中文</option>
-          <option value="ru">🇷🇺 Русский</option>
-          <option value="uk">🇺🇦 Українська</option>
-          <option value="it">🇮🇹 Italiano</option>
-          <option value="es">🇪🇸 Español</option>
-        </select>
-      </div>
-
-      <div class="suggestions">
-        <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
-          Εξήγησέ μου κάτι
-        </button>
-
-        <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
-          Βοήθησέ με
-        </button>
-
-        <button data-prompt="Μάθε μου κάτι καινούργιο">
-          Μάθε μου κάτι νέο
-        </button>
-      </div>
-
     </section>
 
-    <section class="chat" id="chat">
+    <section class="avatar-container" aria-label="Kakoulou animated avatar">
+      <canvas id="kakoulouFlexatarCanvas"></canvas>
+      <div id="kakoulouFlexatarStatus">Loading Kakoulou…</div>
+    </section>
 
-      <div id="messages" aria-live="polite"></div>
+    <div style="text-align:center">
+      <button class="welcome-button" id="speakWelcome" type="button">
+        🔊 Ακούστε την Κακουλού
+      </button>
+    </div>
+
+    <section class="chat-panel">
+      <div class="chat-heading">💬 Chat with Kakoulou</div>
+
+      <div id="chat" aria-live="polite"></div>
+
+      <div id="status">Έτοιμη</div>
 
       <form id="composer">
         <input
           id="message"
+          name="message"
           type="text"
-          placeholder="Ρωτήστε την Κακουλού..."
+          placeholder="Γράψτε την ερώτησή σας…"
           autocomplete="off"
-          required>
+          required
+        >
 
-        <button id="send" type="submit">
-          Αποστολή
-        </button>
+        <button id="send" type="submit">Send</button>
       </form>
-
-      <div id="status">
-        Έτοιμη να σας βοηθήσω.
-      </div>
-
     </section>
 
     <footer>
-      <p>© 2026 KAKOULOU AI. All rights reserved.</p>
+      KAKOULOU AI · Intelligent conversations
     </footer>
 
   </main>
 
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>
