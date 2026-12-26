@@ -32,14 +32,22 @@ const INDEXNOW_FILENAME = `${INDEXNOW_KEY}.txt`;
 
 const LIVEAVATAR_API_URL = "https://api.liveavatar.com";
 
-// Sandbox configuration
-const LIVEAVATAR_SANDBOX = true;
-const LIVEAVATAR_SANDBOX_AVATAR_ID =
-  "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
+// =====================================
+// LIVEAVATAR PRODUCTION CONFIGURATION
+// =====================================
 
-const LIVEAVATAR_AVATAR_ID = LIVEAVATAR_SANDBOX
-  ? LIVEAVATAR_SANDBOX_AVATAR_ID
-  : LIVEAVATAR_CONFIGURED_AVATAR_ID;
+// Your confirmed Ella (Friendly) avatar ID.
+// Render environment variable can override this ID.
+
+const LIVEAVATAR_SANDBOX = false;
+
+const LIVEAVATAR_AVATAR_ID =
+  LIVEAVATAR_CONFIGURED_AVATAR_ID ||
+  "5bc90b6e-3fd0-4c33-8e55-22a4a9199016";
+
+// =====================================
+// LANGUAGES
+// =====================================
 
 const LANGUAGES = {
   el: "Greek",
@@ -172,12 +180,9 @@ app.get("/api/health", (req, res) => {
     imageSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY),
     liveAvatarConfigured: Boolean(
-      LIVEAVATAR_API_KEY &&
-      (LIVEAVATAR_SANDBOX || LIVEAVATAR_CONFIGURED_AVATAR_ID)
+      LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
     ),
-    liveAvatarAvatarSource: LIVEAVATAR_SANDBOX
-      ? "official-sandbox"
-      : "environment",
+    liveAvatarAvatarSource: "environment-or-configured-fallback",
     liveAvatarMode: "LITE",
     liveAvatarSandbox: LIVEAVATAR_SANDBOX,
     googleCrawling: true,
@@ -266,11 +271,9 @@ app.post("/api/liveavatar/session", async (req, res) => {
       });
     }
 
-    console.log("Starting LiveAvatar LITE session", {
+    console.log("Starting LiveAvatar LITE production session", {
       sandbox: LIVEAVATAR_SANDBOX,
-      avatarSource: LIVEAVATAR_SANDBOX
-        ? "official-sandbox"
-        : "environment"
+      avatarId: LIVEAVATAR_AVATAR_ID
     });
 
     // Step 1: Create a LITE session token.
@@ -794,7 +797,12 @@ app.listen(PORT, "0.0.0.0", () => {
       : "Not configured")
   );
 
-  console.log("LiveAvatar mode: LITE Sandbox");
+  console.log("LiveAvatar mode: LITE Production");
+  console.log("LiveAvatar sandbox: Disabled");
+  console.log(
+    "LiveAvatar avatar ID configured:",
+    Boolean(LIVEAVATAR_AVATAR_ID)
+  );
   console.log("Google crawling: Enabled");
   console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
   console.log("Bing IndexNow: Enabled");
