@@ -195,7 +195,7 @@ async function liveAvatarRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    console.error("LiveAvatar API error:", data);
+    console.error("LIVEAVATAR FULL ERROR:", JSON.stringify(data, null, 2));
 
     throw new Error(
       data.message ||
