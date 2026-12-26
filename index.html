@@ -6,13 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b2b">
   <meta name="description" content="Κακουλού AI - Προσωπική βοηθός τεχνητής νοημοσύνης.">
-
-  <!-- BING WEBMASTER VERIFICATION -->
-  <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE" />
-
+  <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE">
   <title>Κακουλού AI</title>
 
-  <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -79,18 +75,39 @@
 
     .hero-banner {
       display: block;
-      width: 100%;
-      max-height: 480px;
-      object-fit: cover;
-      object-position: center;
-      border-radius: 22px;
-      margin: 0 auto 30px;
+      width: min(100%, 520px);
+      margin: 0 auto 24px;
+      padding: 10px;
+      border: 1px solid #28617b;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #0b3047, #061725);
       box-shadow: 0 10px 40px #0006;
-      transition: transform 0.35s ease, filter 0.35s ease;
+      transition: transform .35s ease, filter .35s ease;
     }
 
     .hero-banner.is-speaking {
       animation: kakoulou-speaking 1.4s ease-in-out infinite;
+    }
+
+    #flexatarCanvas {
+      display: block;
+      width: 100%;
+      height: 390px;
+      border-radius: 16px;
+      background: radial-gradient(ellipse at 50% 35%, #164e67, #071d2c 72%);
+    }
+
+    #flexatarStatus {
+      min-height: 22px;
+      margin: 10px auto 0;
+      color: #9cc8d8;
+      font-size: 13px;
+    }
+
+    .powered-by-flexatar {
+      margin-top: 10px;
+      color: #789dad;
+      font-size: 11px;
     }
 
     @keyframes kakoulou-speaking {
@@ -119,7 +136,7 @@
       cursor: pointer;
       font-size: 16px;
       font-weight: 600;
-      transition: 0.2s ease;
+      transition: .2s ease;
     }
 
     button:hover {
@@ -252,7 +269,7 @@
     }
 
     #send:disabled {
-      opacity: 0.5;
+      opacity: .5;
       cursor: wait;
     }
 
@@ -289,13 +306,12 @@
       #message { width: 100%; }
       #send { width: 100%; min-height: 54px; }
       .bubble { max-width: 100%; }
-      .hero-banner { max-height: 420px; }
+      .hero-banner { width: 100%; }
+      #flexatarCanvas { height: 340px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hero-banner.is-speaking {
-        animation: none;
-      }
+      .hero-banner.is-speaking { animation: none; }
     }
   </style>
 </head>
@@ -313,14 +329,17 @@
 
     <section class="welcome" id="welcome">
 
-      <img
-        class="hero-banner"
-        id="kakoulouPortrait"
-        src="/2bf95625-2354-47c7-96b2-e009fb3e43a1.png"
-        alt="Η Κακουλού, μια ηλικιωμένη Κύπρια γυναίκα"
-      >
+      <div class="hero-banner" id="kakoulouPortrait">
+        <canvas
+          id="flexatarCanvas"
+          aria-label="Η ζωντανή ψηφιακή παρουσία της Κακουλούς">
+        </canvas>
 
-      <!-- Keep these Greek welcome words unchanged -->
+        <div id="flexatarStatus" role="status" aria-live="polite">
+          Φορτώνεται η ζωντανή Κακουλού…
+        </div>
+      </div>
+
       <h2>Η Κακουλού σας καλωσορίζει!</h2>
 
       <p>
@@ -329,8 +348,12 @@
       </p>
 
       <button id="speakWelcome" type="button">
-        🔊 Ακούστε την Κακουλού
+        🔊 Enable sound / Ακούστε την Κακουλού
       </button>
+
+      <div class="powered-by-flexatar">
+        Powered by Flexatar
+      </div>
 
       <div class="language-area">
         <label class="language-label" for="languageSelect">
@@ -361,9 +384,11 @@
           Μάθε μου κάτι νέο
         </button>
       </div>
+
     </section>
 
     <section class="chat" id="chat">
+
       <div id="messages" aria-live="polite"></div>
 
       <form id="composer">
@@ -372,13 +397,17 @@
           type="text"
           placeholder="Ρωτήστε την Κακουλού..."
           autocomplete="off"
-          required
-        >
+          required>
 
-        <button id="send" type="submit">Αποστολή</button>
+        <button id="send" type="submit">
+          Αποστολή
+        </button>
       </form>
 
-      <div id="status">Έτοιμη να σας βοηθήσω.</div>
+      <div id="status">
+        Έτοιμη να σας βοηθήσω.
+      </div>
+
     </section>
 
     <footer>
@@ -387,6 +416,6 @@
 
   </main>
 
-  <script src="/app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
