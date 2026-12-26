@@ -1,6 +1,7 @@
+
 const form = document.querySelector("#composer");
 const input = document.querySelector("#message");
-const chat = document.querySelector("#chat");
+const chat = document.querySelector("#messages");
 const statusEl = document.querySelector("#status");
 const welcome = document.querySelector("#welcome");
 const send = document.querySelector("#send");
@@ -438,7 +439,7 @@ function renderMarkdown(value) {
 
   function closeList() {
     if (listType) {
-      output.push(listType === "ul" ? "</ul>" : "</ol>");
+      output.push(`</${listType}>`);
       listType = null;
     }
   }
@@ -446,21 +447,8 @@ function renderMarkdown(value) {
   while (index < lines.length) {
     const line = lines[index];
 
-    if (/^\s*```/.test(line)) {
+    if (!line.trim()) {
       closeList();
-
-      const codeLines = [];
-      index++;
-
-      while (index < lines.length && !/^\s*```/.test(lines[index])) {
-        codeLines.push(lines[index]);
-        index++;
-      }
-
-      output.push(
-        `<pre><code>${escapeHTML(codeLines.join("\n"))}</code></pre>`
-      );
-
       index++;
       continue;
     }
@@ -472,122 +460,120 @@ function renderMarkdown(value) {
     ) {
       closeList();
 
-      const bodyLines = [];
+      const header = line;
       index += 2;
 
-      while (
-        index < lines.length &&
-        isTableRow(lines[index]) &&
-        lines[index].trim()
-      ) {
-        bodyLines.push(lines[index]);
+      const body = [];
+
+      while (index < lines.length && isTableRow(lines[index])) {
+        body.push(lines[index]);
         index++;
       }
 
-      output.push(renderTable(line, bodyLines));
+      output.push(renderTable(header, body));
       continue;
     }
 
-    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (/^```/.test(line.trim())) {
+      closeList();
+
+      index++;
+      const codeLines = [];
+
+      while (
+        index < lines.length &&
+        !/^```/.test(lines[index].trim())
+      ) {
+        codeLines.push(lines[index]);
+        index++;
+      }
+
+      if (index < lines.length) index++;
+
+      output.push(
+        `<pre><code>${escapeHTML(codeLines.join("\n"))}</code></pre>`
+      );
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
 
     if (heading) {
       closeList();
       const level = heading[1].length;
-
-      output.push(
-        `<h${level}>${renderInline(heading[2])}</h${level}>`
-      );
-
+      output.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
       index++;
       continue;
     }
 
-    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
+    if (/^[-*_]{3,}\s*$/.test(line.trim())) {
       closeList();
       output.push("<hr>");
       index++;
       continue;
     }
 
-    if (/^\s*>\s?/.test(line)) {
-      closeList();
-
-      output.push(
-        `<blockquote>${renderInline(line.replace(/^\s*>\s?/, ""))}</blockquote>`
-      );
-
-      index++;
-      continue;
-    }
-
-    const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
     const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
     if (unordered || ordered) {
-      const type = unordered ? "ul" : "ol";
+      const nextType = unordered ? "ul" : "ol";
 
-      if (listType !== type) {
+      if (listType !== nextType) {
         closeList();
-        output.push(type === "ul" ? "<ul>" : "<ol>");
-        listType = type;
+        listType = nextType;
+        output.push(`<${listType}>`);
       }
 
-      output.push(
-        `<li>${renderInline((unordered || ordered)[1])}</li>`
-      );
-
+      output.push(`<li>${renderInline((unordered || ordered)[1])}</li>`);
       index++;
       continue;
     }
 
     closeList();
 
-    if (line.trim()) {
-      output.push(`<p>${renderInline(line)}</p>`);
+    const paragraphLines = [line.trim()];
+    index++;
+
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^(#{1,4})\s+/.test(lines[index]) &&
+      !/^```/.test(lines[index].trim()) &&
+      !/^\s*[-*+]\s+/.test(lines[index]) &&
+      !/^\s*\d+[.)]\s+/.test(lines[index]) &&
+      !/^[-*_]{3,}\s*$/.test(lines[index].trim())
+    ) {
+      paragraphLines.push(lines[index].trim());
+      index++;
     }
 
-    index++;
+    output.push(`<p>${paragraphLines.map(renderInline).join("<br>")}</p>`);
   }
 
   closeList();
-  return output.join("\n");
+
+  return output.join("");
 }
 
-function safeHttpUrl(value) {
-  try {
-    const url = new URL(value);
+function addMessage(role, content) {
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${role}`;
 
-    if (!["https:", "http:"].includes(url.protocol)) {
-      return null;
-    }
-
-    return url.href;
-  } catch {
-    return null;
+  if (role === "assistant") {
+    bubble.innerHTML = renderMarkdown(content);
+  } else {
+    bubble.textContent = content;
   }
+
+  chat.appendChild(bubble);
+  chat.scrollTop = chat.scrollHeight;
+
+  return bubble;
 }
 
-function addImageGallery(element, images) {
-  if (!Array.isArray(images) || images.length === 0) return;
-
-  const validImages = [];
-  const seen = new Set();
-
-  images.forEach(item => {
-    const rawUrl = typeof item === "string" ? item : item?.url;
-    const url = safeHttpUrl(rawUrl || "");
-
-    if (!url || seen.has(url)) return;
-
-    seen.add(url);
-
-    validImages.push({
-      url,
-      description: String(item?.description || "").slice(0, 200)
-    });
-  });
-
-  if (!validImages.length) return;
+function addImageGallery(container, images) {
+  if (!Array.isArray(images) || !images.length) return;
 
   const gallery = document.createElement("div");
   gallery.className = "kakoulou-image-gallery";
@@ -597,108 +583,89 @@ function addImageGallery(element, images) {
   heading.textContent = getText("images");
   gallery.appendChild(heading);
 
-  validImages.slice(0, 8).forEach(item => {
+  images.forEach(item => {
+    const url = typeof item === "string" ? item : item.url;
+    const caption = typeof item === "string" ? "" : item.title || "";
+
+    if (!url || !/^https?:\/\//i.test(url)) return;
+
     const link = document.createElement("a");
     link.className = "kakoulou-image-link";
-    link.href = item.url;
+    link.href = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
 
-    const image = document.createElement("img");
-    image.src = item.url;
-    image.alt = item.description || "Search result image";
-    image.loading = "lazy";
-    image.referrerPolicy = "no-referrer";
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = caption || "Kakoulou AI image";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
 
-    image.onerror = () => {
+    img.onerror = () => {
       link.remove();
-
-      if (!gallery.querySelector(".kakoulou-image-link")) {
-        gallery.remove();
-      }
     };
 
-    link.appendChild(image);
+    link.appendChild(img);
 
-    if (item.description) {
-      const caption = document.createElement("span");
-      caption.className = "kakoulou-image-caption";
-      caption.textContent = item.description;
-      link.appendChild(caption);
+    if (caption) {
+      const label = document.createElement("span");
+      label.className = "kakoulou-image-caption";
+      label.textContent = caption;
+      link.appendChild(label);
     }
 
     gallery.appendChild(link);
   });
 
-  if (gallery.querySelector(".kakoulou-image-link")) {
-    element.appendChild(gallery);
+  if (gallery.querySelector("a")) {
+    container.appendChild(gallery);
   }
 }
 
-function addSources(element, sources) {
+function addSources(container, sources) {
   if (!Array.isArray(sources) || !sources.length) return;
 
-  const validSources = sources
-    .map(source => ({
-      title: String(source.title || source.url || "Source"),
-      url: safeHttpUrl(source.url || "")
-    }))
-    .filter(source => source.url)
-    .filter((source, index, array) =>
-      array.findIndex(other => other.url === source.url) === index
-    )
-    .slice(0, 6);
-
-  if (!validSources.length) return;
-
-  const container = document.createElement("div");
-  container.className = "kakoulou-sources";
+  const section = document.createElement("div");
+  section.className = "kakoulou-sources";
 
   const heading = document.createElement("div");
   heading.className = "kakoulou-sources-title";
   heading.textContent = getText("sources");
-  container.appendChild(heading);
+  section.appendChild(heading);
 
-  validSources.forEach(source => {
+  sources.forEach(source => {
+    const url = typeof source === "string" ? source : source.url;
+    const title = typeof source === "string"
+      ? source
+      : source.title || source.url;
+
+    if (!url || !/^https?:\/\//i.test(url)) return;
+
     const link = document.createElement("a");
     link.className = "kakoulou-source-card";
-    link.href = source.url;
+    link.href = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
 
-    const title = document.createElement("strong");
-    title.textContent = source.title;
+    const strong = document.createElement("strong");
+    strong.textContent = title;
 
-    const url = document.createElement("small");
-    url.textContent = new URL(source.url).hostname;
+    const small = document.createElement("small");
+    small.textContent = url;
 
-    link.appendChild(title);
-    link.appendChild(url);
-    container.appendChild(link);
+    link.append(strong, small);
+    section.appendChild(link);
   });
 
-  element.appendChild(container);
-}
-
-function addBubble(role, text) {
-  const el = document.createElement("div");
-  el.className = `bubble ${role}`;
-
-  if (role === "assistant") {
-    el.innerHTML = renderMarkdown(text);
-  } else {
-    el.textContent = text;
+  if (section.querySelector("a")) {
+    container.appendChild(section);
   }
-
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-
-  return el;
 }
 
-function stopVoice() {
+function stopCurrentAudio() {
   if (currentAudio) {
     currentAudio.pause();
+    currentAudio.src = "";
     currentAudio = null;
   }
 
@@ -707,33 +674,32 @@ function stopVoice() {
     currentAudioUrl = null;
   }
 
-  if (portrait) {
-    portrait.classList.remove("is-speaking");
-  }
+  stopFlexatarLipSync().catch(console.error);
+
+  portrait?.classList.remove("is-speaking");
 }
 
-async function speakText(text) {
+async function speakText(text, button = null) {
+  if (!text) return;
+
+  stopCurrentAudio();
+
+  const originalLabel = button?.textContent;
+
   try {
-    stopVoice();
+    if (button) button.disabled = true;
 
     const response = await fetch("/api/voice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: String(text).slice(0, 5000),
+        text,
         language: getLanguage()
       })
     });
 
     if (!response.ok) {
-      let message = "Voice generation failed.";
-
-      try {
-        const data = await response.json();
-        message = data.error || message;
-      } catch (_) {}
-
-      throw new Error(message);
+      throw new Error(`Voice request failed: ${response.status}`);
     }
 
     const audioBlob = await response.blob();
@@ -741,511 +707,381 @@ async function speakText(text) {
     currentAudioUrl = URL.createObjectURL(audioBlob);
     currentAudio = new Audio(currentAudioUrl);
 
-    currentAudio.onplay = () => {
-      if (portrait) portrait.classList.add("is-speaking");
-      statusEl.textContent = "Kakoulou is speaking…";
-    };
+    currentAudio.addEventListener("play", async () => {
+      portrait?.classList.add("is-speaking");
 
-    currentAudio.onended = () => {
-      stopVoice();
-      statusEl.textContent = getText("ready");
-    };
+      try {
+        await startFlexatarLipSync(currentAudio);
+      } catch (error) {
+        console.warn("Lip-sync unavailable:", error);
+        const avatarStatus = document.querySelector("#flexatarStatus");
+        if (avatarStatus) {
+          avatarStatus.textContent = "Audio is playing; lip-sync is unavailable.";
+        }
+      }
+    });
 
-    currentAudio.onerror = () => {
-      stopVoice();
-      statusEl.textContent = "Voice playback failed.";
-    };
+    currentAudio.addEventListener("ended", () => {
+      portrait?.classList.remove("is-speaking");
+      stopFlexatarLipSync().catch(console.error);
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalLabel || getText("listen");
+      }
+    });
+
+    currentAudio.addEventListener("error", () => {
+      portrait?.classList.remove("is-speaking");
+      stopFlexatarLipSync().catch(console.error);
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalLabel || getText("listen");
+      }
+    });
 
     await currentAudio.play();
 
   } catch (error) {
-    stopVoice();
-    console.error("Voice error:", error);
-    statusEl.textContent = error.message;
+    console.error("Speech error:", error);
+    statusEl.textContent = "Voice playback failed. Tap to try again.";
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalLabel || getText("listen");
+    }
   }
 }
 
-function addSpeakerButton(element, text) {
+function addSpeechButton(container, text) {
   const button = document.createElement("button");
-
   button.type = "button";
-  button.textContent = getText("listen");
   button.className = "speaker-button";
+  button.textContent = getText("listen");
 
-  button.addEventListener("click", () => speakText(text));
-
-  element.appendChild(button);
-}
-
-const welcomeButton =
-  document.querySelector("#speakWelcome") ||
-  [...document.querySelectorAll("button")].find(button =>
-    button.textContent.includes("Ακούστε")
-  );
-
-if (welcomeButton) {
-  welcomeButton.addEventListener("click", () => {
-    speakText(
-      "Η Κακουλού σας καλωσορίζει! " +
-      "Είμαι η προσωπική σας βοηθός τεχνητής νοημοσύνης. " +
-      "Ρωτήστε με ό,τι θέλετε!"
-    );
+  button.addEventListener("click", () => {
+    speakText(text, button);
   });
+
+  container.appendChild(button);
 }
 
-async function submit(text = input.value) {
-  text = text.trim();
-  if (!text) return;
+async function sendMessage(message) {
+  const cleanMessage = message.trim();
 
-  stopVoice();
-  welcome.hidden = true;
+  if (!cleanMessage) return;
+
+  addMessage("user", cleanMessage);
+
   input.value = "";
-
-  history.push({ role: "user", content: text });
-  addBubble("user", text);
-
   send.disabled = true;
   statusEl.textContent = getText("thinking");
 
-  const pending = addBubble("assistant", getText("thinking"));
+  const thinkingBubble = addMessage("assistant", "…");
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
-        messages: history,
+        message: cleanMessage,
+        history,
         language: getLanguage()
       })
     });
 
-    const data = await response.json();
-
     if (!response.ok) {
-      throw new Error(data.error || "AI service unavailable");
+      throw new Error(`Chat request failed: ${response.status}`);
     }
 
-    pending.innerHTML = "";
+    const data = await response.json();
 
-    addImageGallery(pending, data.images);
+    thinkingBubble.remove();
 
-    const answer = document.createElement("div");
-    answer.className = "kakoulou-answer-text";
-    answer.innerHTML = renderMarkdown(data.reply);
-    pending.appendChild(answer);
+    const answer = data.answer || data.response || data.text ||
+      getText("error");
 
-    addSources(pending, data.sources);
+    const assistantBubble = addMessage("assistant", answer);
 
-    history.push({
-      role: "assistant",
-      content: data.reply
-    });
+    addImageGallery(assistantBubble, data.images);
+    addSources(assistantBubble, data.sources);
 
-    addSpeakerButton(pending, data.reply);
+    addSpeechButton(assistantBubble, answer);
+
+    history.push(
+      { role: "user", content: cleanMessage },
+      { role: "assistant", content: answer }
+    );
+
+    if (history.length > 20) {
+      history = history.slice(-20);
+    }
+
     statusEl.textContent = getText("ready");
 
   } catch (error) {
-    pending.textContent = getText("error") + "\n\n" + error.message;
-    statusEl.textContent = "Connection needed";
-
+    console.error(error);
+    thinkingBubble.remove();
+    addMessage("assistant", getText("error"));
+    statusEl.textContent = "Connection error. Please try again.";
   } finally {
     send.disabled = false;
     input.focus();
   }
 }
 
-form.addEventListener("submit", event => {
+form?.addEventListener("submit", event => {
   event.preventDefault();
-  submit();
+  sendMessage(input.value);
 });
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => submit(button.dataset.prompt));
-});
-
-input.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
+  button.addEventListener("click", () => {
+    input.value = button.dataset.prompt || "";
+    input.focus();
     form.requestSubmit();
-  }
+  });
+});
+
+document.querySelector("#speakWelcome")?.addEventListener("click", async () => {
+  const language = getLanguage();
+
+  const greetings = {
+    el: "Γεια σας! Είμαι η Κακουλού. Καλώς ήρθατε! Πώς μπορώ να σας βοηθήσω σήμερα;",
+    en: "Hello! I am Kakoulou. Welcome! How can I help you today?",
+    zh: "你好！我是卡库卢。欢迎！今天我能为您做些什么？",
+    ru: "Здравствуйте! Я Какуло. Добро пожаловать! Чем я могу вам помочь сегодня?",
+    uk: "Вітаю! Я Какулу. Ласкаво просимо! Чим я можу вам допомогти сьогодні?",
+    it: "Ciao! Sono Kakoulou. Benvenuti! Come posso aiutarvi oggi?",
+    es: "¡Hola! Soy Kakoulou. ¡Bienvenidos! ¿Cómo puedo ayudarte hoy?"
+  };
+
+  await speakText(greetings[language] || greetings.el);
 });
 
 
-/* ================= LIVEAVATAR LITE VIDEO =================
-   Connects the browser to the LiveKit video room returned by
-   /api/liveavatar/session.
-   The backend must separately send PCM 24 kHz audio to the
-   LiveAvatar WebSocket for lip-sync.
-=========================================================== */
+// ------------------------------------------------------
+// FLEXATAR V2 LIVE AVATAR AND LIP-SYNC
+// ------------------------------------------------------
 
-let liveAvatarRoom = null;
-let liveAvatarVideo = null;
-let liveAvatarConnectButton = null;
-let liveAvatarStatus = null;
-let liveAvatarConnected = false;
+let flexatarRenderer = null;
+let flexatarLipSync = null;
+let flexatarPreprocessor = null;
+let flexatarAudioContext = null;
+let flexatarMediaSource = null;
+let flexatarAudioDestination = null;
+let flexatarReady = false;
+let flexatarStarting = null;
 
-function createLiveAvatarPanel() {
-  if (document.querySelector("#kakoulouLiveAvatarPanel")) return;
+const stage = document.querySelector("#flexatarCanvas");
 
-  const panel = document.createElement("section");
-  panel.id = "kakoulouLiveAvatarPanel";
+async function fetchFlexatarAsset(filename) {
+  const response = await fetch(`/assets/${filename}`);
 
-  panel.innerHTML = `
-    <div class="kakoulou-avatar-heading">
-      <div>
-        <strong>Kakoulou Live Avatar</strong>
-        <div id="kakoulouLiveAvatarStatus" role="status">
-          Video avatar is disconnected
-        </div>
-      </div>
-      <button type="button" id="kakoulouLiveAvatarConnect">
-        Connect avatar
-      </button>
-    </div>
-
-    <div class="kakoulou-avatar-screen" id="kakoulouAvatarScreen">
-      <div class="kakoulou-avatar-placeholder">
-        Your live Kakoulou avatar will appear here.
-      </div>
-    </div>
-  `;
-
-  const styles = document.createElement("style");
-
-  styles.textContent = `
-    #kakoulouLiveAvatarPanel {
-      width: 100%;
-      margin: 16px 0;
-      padding: 14px;
-      background: #071e2d;
-      border: 1px solid #17435a;
-      border-radius: 16px;
-      color: #fff;
-      box-sizing: border-box;
-    }
-
-    .kakoulou-avatar-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .kakoulou-avatar-heading strong {
-      font-size: 16px;
-      color: #fff;
-    }
-
-    #kakoulouLiveAvatarStatus {
-      font-size: 12px;
-      color: #b8d0dc;
-      margin-top: 4px;
-    }
-
-    #kakoulouLiveAvatarConnect {
-      border: 0;
-      border-radius: 9px;
-      padding: 10px 14px;
-      background: #12a6a6;
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    #kakoulouLiveAvatarConnect:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    .kakoulou-avatar-screen {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      min-height: 180px;
-      max-height: 520px;
-      overflow: hidden;
-      border-radius: 12px;
-      background: #03111b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .kakoulou-avatar-screen video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #03111b;
-    }
-
-    .kakoulou-avatar-placeholder {
-      padding: 20px;
-      text-align: center;
-      color: #a9c2ce;
-      font-size: 14px;
-    }
-
-    @media (max-width: 480px) {
-      .kakoulou-avatar-heading {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .kakoulou-avatar-heading button {
-        width: 100%;
-      }
-    }
-  `;
-
-  document.head.appendChild(styles);
-
-  if (portrait?.parentElement) {
-    portrait.insertAdjacentElement("afterend", panel);
-  } else if (chat?.parentElement) {
-    chat.parentElement.insertBefore(panel, chat);
-  } else {
-    document.body.prepend(panel);
+  if (!response.ok) {
+    throw new Error(`Could not load Flexatar asset: ${filename}`);
   }
 
-  liveAvatarConnectButton =
-    panel.querySelector("#kakoulouLiveAvatarConnect");
-
-  liveAvatarStatus =
-    panel.querySelector("#kakoulouLiveAvatarStatus");
-
-  liveAvatarConnectButton.addEventListener(
-    "click",
-    toggleLiveAvatar
-  );
+  return response.arrayBuffer();
 }
 
-function setLiveAvatarStatus(message) {
-  if (liveAvatarStatus) {
-    liveAvatarStatus.textContent = message;
-  }
-}
+async function initFlexatar() {
+  if (flexatarReady) return;
+  if (flexatarStarting) return flexatarStarting;
 
-function getLiveAvatarPayload(data) {
-  return data?.data && typeof data.data === "object"
-    ? data.data
-    : data;
-}
+  flexatarStarting = (async () => {
+    const status = document.querySelector("#flexatarStatus");
 
-async function connectLiveAvatar() {
-  if (liveAvatarConnected) return;
+    if (!stage) {
+      throw new Error("Flexatar canvas was not found.");
+    }
 
-  liveAvatarConnectButton.disabled = true;
-  liveAvatarConnectButton.textContent = "Connecting…";
+    status.textContent = "Loading Kakoulou's live avatar…";
 
-  setLiveAvatarStatus(
-    "Creating your secure LiveAvatar session…"
-  );
+    const [
+      rendererModule,
+      audioModule
+    ] = await Promise.all([
+      import("https://esm.sh/@flexatar/scene-runtime@0.2.0/scene-renderer"),
+      import("https://esm.sh/@flexatar/scene-runtime@0.2.0/audio-engine")
+    ]);
+
+    const {
+      SceneRendererSimplified,
+      GpuContext
+    } = rendererModule;
+
+    const {
+      createAudioTrackPreprocessor,
+      createLipSyncWorkerClient
+    } = audioModule;
+
+    const gpuContext = new GpuContext(stage);
+
+    flexatarRenderer = new SceneRendererSimplified(gpuContext);
+
+    await flexatarRenderer.loadScene(
+      await fetchFlexatarAsset("scene.bundle.bin")
+    );
+
+    for (const pattern of ["calm", "lively", "silent"]) {
+      flexatarRenderer.addAnimationPattern(
+        pattern,
+        await fetchFlexatarAsset(`${pattern}_pattern.bin`)
+      );
+    }
+
+    flexatarRenderer.setAvatarAnimationPattern("silent");
+
+    await flexatarRenderer.setAvatar(
+      await fetchFlexatarAsset("kakoulou.p")
+    );
+
+    await flexatarRenderer.setInsertion(
+      await fetchFlexatarAsset("animation-insertions.bundle.bin"),
+      "2.00",
+      {
+        minIntervalMs: 7000,
+        maxIntervalMs: 12000,
+        baseHeadTiltWeight: 0
+      }
+    );
+
+    stage.width = flexatarRenderer.sceneResource.scene.width;
+    stage.height = flexatarRenderer.sceneResource.scene.height;
+
+    flexatarRenderer.animationLoop(
+      timeMs => flexatarRenderer.render(timeMs),
+      { fps: 30 }
+    ).start();
+
+    flexatarLipSync = createLipSyncWorkerClient({
+      nnPath: new URL("/models", window.location.origin).href,
+
+      onSpeechState: state => {
+        flexatarRenderer.driveAvatar({
+          speechState: state.slice(0, 5)
+        });
+
+        const speaking = Number(state[5] ?? 0) >= 0.5;
+
+        flexatarRenderer.setAvatarAnimationPattern(
+          speaking ? "silent" : "lively"
+        );
+      },
+
+      onError: error => {
+        console.error("Flexatar lip-sync:", error);
+      }
+    });
+
+    await flexatarLipSync.ready;
+
+    flexatarPreprocessor = createAudioTrackPreprocessor({
+      onChunk: chunk => flexatarLipSync.send(chunk),
+      onError: error => console.error("Flexatar audio preprocessor:", error)
+    });
+
+    flexatarReady = true;
+    status.textContent = "Kakoulou's live avatar is ready.";
+  })();
 
   try {
-    const response = await fetch("/api/liveavatar/session", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({})
-    });
-
-    let result;
-
-    try {
-      result = await response.json();
-    } catch (_) {
-      throw new Error(
-        "The server returned an invalid response."
-      );
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        result.error ||
-        result.message ||
-        `LiveAvatar session failed (${response.status}).`
-      );
-    }
-
-    const session = getLiveAvatarPayload(result);
-
-    const livekitUrl =
-      session.livekit_url ||
-      session.livekitUrl;
-
-    const clientToken =
-      session.livekit_client_token ||
-      session.livekitClientToken;
-
-    if (!livekitUrl || !clientToken) {
-      throw new Error(
-        "The server did not return livekit_url and livekit_client_token. Check /api/liveavatar/session in server.js."
-      );
-    }
-
-    setLiveAvatarStatus(
-      "Loading the LiveKit video connection…"
-    );
-
-    // Load the browser-compatible LiveKit SDK.
-    const livekit = await import(
-      "https://esm.sh/livekit-client@2.15.6"
-    );
-
-    const Room = livekit.Room;
-    const RoomEvent = livekit.RoomEvent;
-
-    if (!Room) {
-      throw new Error(
-        "Could not load the LiveKit browser SDK."
-      );
-    }
-
-    liveAvatarRoom = new Room({
-      adaptiveStream: true,
-      dynacast: true
-    });
-
-    liveAvatarRoom.on(
-      RoomEvent.TrackSubscribed,
-      track => {
-        if (track.kind === "video") {
-          const screen = document.querySelector(
-            "#kakoulouAvatarScreen"
-          );
-
-          screen.innerHTML = "";
-
-          liveAvatarVideo = track.attach();
-          liveAvatarVideo.autoplay = true;
-          liveAvatarVideo.playsInline = true;
-          liveAvatarVideo.muted = true;
-
-          screen.appendChild(liveAvatarVideo);
-
-          liveAvatarVideo.play().catch(() => {});
-
-        } else if (track.kind === "audio") {
-          const audioElement = track.attach();
-
-          audioElement.autoplay = true;
-          audioElement.style.display = "none";
-
-          document.body.appendChild(audioElement);
-        }
-      }
-    );
-
-    liveAvatarRoom.on(
-      RoomEvent.TrackUnsubscribed,
-      track => {
-        track.detach().forEach(element => element.remove());
-      }
-    );
-
-    liveAvatarRoom.on(
-      RoomEvent.Disconnected,
-      () => {
-        liveAvatarConnected = false;
-
-        liveAvatarConnectButton.textContent =
-          "Connect avatar";
-
-        setLiveAvatarStatus(
-          "Avatar video disconnected."
-        );
-      }
-    );
-
-    await liveAvatarRoom.connect(
-      livekitUrl,
-      clientToken
-    );
-
-    liveAvatarConnected = true;
-
-    liveAvatarConnectButton.textContent =
-      "Disconnect video";
-
-    setLiveAvatarStatus(
-      "Connected. Waiting for Kakoulou's video stream…"
-    );
-
-  } catch (error) {
-    console.error(
-      "LiveAvatar connection error:",
-      error
-    );
-
-    setLiveAvatarStatus(
-      error.message ||
-      "Could not connect to LiveAvatar."
-    );
-
-    liveAvatarConnectButton.textContent =
-      "Try again";
-
-    if (liveAvatarRoom) {
-      try {
-        await liveAvatarRoom.disconnect();
-      } catch (_) {}
-
-      liveAvatarRoom = null;
-    }
-
-    liveAvatarConnected = false;
-
+    await flexatarStarting;
   } finally {
-    liveAvatarConnectButton.disabled = false;
+    flexatarStarting = null;
   }
 }
 
-async function disconnectLiveAvatar() {
-  if (liveAvatarRoom) {
+async function startFlexatarLipSync(audioElement) {
+  await initFlexatar();
+
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    throw new Error("Web Audio is not supported in this browser.");
+  }
+
+  if (!flexatarAudioContext) {
+    flexatarAudioContext = new AudioContextClass();
+  }
+
+  if (flexatarAudioContext.state === "suspended") {
+    await flexatarAudioContext.resume();
+  }
+
+  if (flexatarMediaSource) {
     try {
-      await liveAvatarRoom.disconnect();
-    } catch (error) {
-      console.warn(
-        "LiveAvatar disconnect:",
-        error
-      );
+      flexatarMediaSource.disconnect();
+    } catch (_) {}
+  }
+
+  flexatarMediaSource =
+    flexatarAudioContext.createMediaElementSource(audioElement);
+
+  flexatarAudioDestination =
+    flexatarAudioContext.createMediaStreamDestination();
+
+  flexatarMediaSource.connect(flexatarAudioContext.destination);
+  flexatarMediaSource.connect(flexatarAudioDestination);
+
+  await flexatarPreprocessor.start(
+    flexatarAudioDestination.stream.getAudioTracks()[0]
+  );
+
+  document.querySelector("#flexatarStatus").textContent =
+    "Kakoulou is speaking — live lip-sync active.";
+}
+
+async function stopFlexatarLipSync() {
+  if (flexatarPreprocessor) {
+    try {
+      await flexatarPreprocessor.stop();
+    } catch (_) {}
+  }
+
+  if (flexatarMediaSource) {
+    try {
+      flexatarMediaSource.disconnect();
+    } catch (_) {}
+
+    flexatarMediaSource = null;
+  }
+
+  if (flexatarAudioDestination) {
+    flexatarAudioDestination.stream
+      .getTracks()
+      .forEach(track => track.stop());
+
+    flexatarAudioDestination = null;
+  }
+
+  if (flexatarRenderer) {
+    flexatarRenderer.setAvatarAnimationPattern("silent");
+  }
+
+  const status = document.querySelector("#flexatarStatus");
+
+  if (status && flexatarReady) {
+    status.textContent = "Kakoulou is ready.";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initFlexatar().catch(error => {
+    console.error("Flexatar initialization failed:", error);
+
+    const status = document.querySelector("#flexatarStatus");
+
+    if (status) {
+      status.textContent =
+        "Live avatar could not load. Check the Flexatar assets and refresh the page.";
     }
-  }
-
-  liveAvatarRoom = null;
-  liveAvatarConnected = false;
-  liveAvatarVideo = null;
-
-  const screen = document.querySelector(
-    "#kakoulouAvatarScreen"
-  );
-
-  if (screen) {
-    screen.innerHTML = `
-      <div class="kakoulou-avatar-placeholder">
-        Your live Kakoulou avatar will appear here.
-      </div>
-    `;
-  }
-
-  liveAvatarConnectButton.textContent =
-    "Connect avatar";
-
-  setLiveAvatarStatus(
-    "Video avatar disconnected. The server session may remain active until it expires."
-  );
-}
-
-async function toggleLiveAvatar() {
-  if (liveAvatarConnected) {
-    await disconnectLiveAvatar();
-  } else {
-    await connectLiveAvatar();
-  }
-}
-
-createLiveAvatarPanel();
+  });
+});
 
 updateLanguageInterface();
