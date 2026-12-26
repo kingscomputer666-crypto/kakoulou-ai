@@ -4,28 +4,15 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
 
 const app = express();
+const PORT = process.env.PORT || 10000;
+const DIST_DIR = path.join(__dirname, "dist");
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 app.use(cors());
-app.use(express.json({ limit: "1mb" }));
-
-// Flexatar V2 assets and lip-sync models
-app.use(
-  "/assets",
-  express.static(path.join(__dirname, "public", "assets"), {
-    maxAge: "7d",
-    immutable: true
-  })
-);
-
-app.use(
-  "/models",
-  express.static(path.join(__dirname, "public", "models"), {
-    maxAge: "30d",
-    immutable: true
-  })
-);
+app.use(express.json({ limit: "2mb" }));
 
 // =====================================
 // ENVIRONMENT VARIABLES
@@ -54,26 +41,25 @@ const LANGUAGES = {
 };
 
 // =====================================
-// AI SYSTEM PROMPT
+// SYSTEM PROMPT
 // =====================================
 
 const SYSTEM_PROMPT = `
 You are Kakoulou AI, an advanced research and information assistant.
 
 YOUR MAIN OBJECTIVE:
-Give the visitor detailed, informative, useful and well-structured answers.
+Give visitors detailed, informative, useful and well-structured answers.
 
 ANSWER DEPTH:
-- Do not give unnecessarily short answers.
 - Explain background and context.
 - Include important dates, names, locations and events when relevant.
-- Explain why the information matters.
+- Explain why information matters.
 - Include examples where useful.
 - Cover the main aspects of the question.
 - For historical questions, provide chronological explanations.
 - For technical questions, explain how things work and give practical steps.
 - For comparisons, explain advantages and disadvantages.
-- For research questions, organize findings into meaningful sections.
+- Organize research findings into meaningful sections.
 
 RESEARCH AND ACCURACY:
 - Use supplied internet search results.
@@ -89,7 +75,6 @@ RESEARCH AND ACCURACY:
 - Never pretend to have verified a document you have not seen.
 
 PRESENTATION:
-- Start with a useful introduction.
 - Use clear headings and subheadings.
 - Use paragraphs and bullet points.
 - Use timelines when useful.
@@ -100,7 +85,35 @@ The visitor deserves a substantial answer, not a superficial summary.
 `;
 
 // =====================================
-// GOOGLE AND BING SEARCH ENGINE ACCESS
+// STATIC FILES
+// =====================================
+
+// Flexatar files from the public directory.
+app.use(
+  "/assets",
+  express.static(path.join(PUBLIC_DIR, "assets"), {
+    maxAge: "7d"
+  })
+);
+
+app.use(
+  "/models",
+  express.static(path.join(PUBLIC_DIR, "models"), {
+    maxAge: "30d"
+  })
+);
+
+// Serve Vite-built website files.
+if (fs.existsSync(DIST_DIR)) {
+  app.use(
+    express.static(DIST_DIR, {
+      extensions: ["html"]
+    })
+  );
+}
+
+// =====================================
+// ROBOTS AND SITEMAP
 // =====================================
 
 app.get("/robots.txt", (req, res) => {
@@ -132,22 +145,6 @@ app.get(`/${INDEXNOW_FILENAME}`, (req, res) => {
 });
 
 // =====================================
-// WEBSITE FILES
-// =====================================
-
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-
-app.get("/app.js", (req, res) => {
-  res.sendFile(path.join(__dirname, "app.js"));
-});
-
-app.get("/style.css", (req, res) => {
-  res.sendFile(path.join(__dirname, "style.css"));
-});
-
-// =====================================
 // HEALTH CHECK
 // =====================================
 
@@ -161,7 +158,8 @@ app.get("/api/health", (req, res) => {
     internetSearch: Boolean(TAVILY_API_KEY),
     imageSearch: Boolean(TAVILY_API_KEY),
     voice: Boolean(ELEVENLABS_API_KEY),
-    localAvatar: "Flexatar V2",
+    avatar: "Flexatar V2",
+    avatarRendering: "Browser",
     localAvatarAssets: true,
     googleCrawling: true,
     sitemap: `${SITE_URL}/sitemap.xml`,
@@ -188,7 +186,7 @@ function safeImageUrl(value) {
 }
 
 // =====================================
-// INTERNET SEARCH
+// TAVILY INTERNET SEARCH
 // =====================================
 
 async function searchInternet(query) {
@@ -233,20 +231,12 @@ async function searchInternet(query) {
     title: String(item.title || ""),
     url: String(item.url || ""),
     content: String(item.content || ""),
-    score: item.score || null,
-    images: Array.isArray(item.images) ? item.images : []
+    score: item.score || null
   }));
 
-  const allImages = [
-    ...(Array.isArray(data.images) ? data.images : []),
-    ...results.flatMap(result =>
-      result.images.map(image => ({
-        ...(typeof image === "string" ? { url: image } : image),
-        sourceTitle: result.title,
-        sourceUrl: result.url
-      }))
-    )
-  ];
+  const allImages = Array.isArray(data.images)
+    ? data.images
+    : [];
 
   const seenImages = new Set();
 
@@ -269,9 +259,7 @@ async function searchInternet(query) {
         url,
         description: String(
           item?.description || item?.alt || item?.title || ""
-        ).slice(0, 250),
-        sourceTitle: String(item?.sourceTitle || ""),
-        sourceUrl: String(item?.sourceUrl || "")
+        ).slice(0, 250)
       };
     })
     .filter(Boolean)
@@ -282,10 +270,7 @@ async function searchInternet(query) {
       title: item.title,
       url: item.url
     }))
-    .filter(item => safeImageUrl(item.url))
-    .filter((item, index, array) =>
-      array.findIndex(other => other.url === item.url) === index
-    );
+    .filter(item => safeImageUrl(item.url));
 
   return {
     available: true,
@@ -296,7 +281,7 @@ async function searchInternet(query) {
 }
 
 // =====================================
-// AI CHAT - GROQ + TAVILY
+// GROQ AI CHAT
 // =====================================
 
 app.post("/api/chat", async (req, res) => {
@@ -307,17 +292,15 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const incoming = Array.isArray(req.body.history) && req.body.history.length
-      ? [
-          ...req.body.history.slice(-18),
-          ...(req.body.message
-            ? [{ role: "user", content: req.body.message }]
-            : [])
-        ]
-      : Array.isArray(req.body.messages) && req.body.messages.length
+    const incoming = Array.isArray(req.body.history)
+      ? req.body.history.slice(-20)
+      : Array.isArray(req.body.messages)
         ? req.body.messages.slice(-20)
         : req.body.message
-          ? [{ role: "user", content: req.body.message }]
+          ? [{
+              role: "user",
+              content: req.body.message
+            }]
           : [];
 
     if (!incoming.length) {
@@ -326,7 +309,9 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const requestedLanguage = String(req.body.language || "el");
+    const requestedLanguage = String(
+      req.body.language || "el"
+    );
 
     const language = LANGUAGES[requestedLanguage]
       ? LANGUAGES[requestedLanguage]
@@ -336,7 +321,9 @@ app.post("/api/chat", async (req, res) => {
       .reverse()
       .find(message => message.role !== "assistant");
 
-    const userQuestion = String(lastUserMessage?.content || "");
+    const userQuestion = String(
+      lastUserMessage?.content || ""
+    );
 
     let searchStatus = "unavailable";
 
@@ -351,7 +338,7 @@ app.post("/api/chat", async (req, res) => {
         searchData = await searchInternet(userQuestion);
         searchStatus = "completed";
       } catch (error) {
-        console.error("Tavily error:", error);
+        console.error("Tavily search error:", error);
         searchStatus = "failed";
       }
     }
@@ -367,16 +354,14 @@ URL: ${item.url}
 Content: ${item.content}
 `).join("\n")}
 
-RESEARCH INSTRUCTIONS:
-Use several relevant sources where possible.
-Compare information between sources.
+Use relevant sources and compare information.
 Do not treat search snippets as proof of every claim.
-Mention the source links in the answer.
+Mention source links in your answer.
 `
       : `
 No successful internet search results are available.
 Do not claim that you searched the internet.
-Answer using your existing knowledge and clearly state any limitations.
+Answer using existing knowledge and state limitations.
 `;
 
     const languageInstruction = `
@@ -398,7 +383,9 @@ Keep proper names, original titles and website addresses accurate.
           searchContext
       },
       ...incoming.map(message => ({
-        role: message.role === "assistant" ? "assistant" : "user",
+        role: message.role === "assistant"
+          ? "assistant"
+          : "user",
         content: String(message.content || "")
       }))
     ];
@@ -534,23 +521,39 @@ app.post("/api/voice", async (req, res) => {
 });
 
 // =====================================
+// WEBSITE ROUTE
+// =====================================
+
+app.get("*", (req, res) => {
+  const builtIndex = path.join(DIST_DIR, "index.html");
+  const sourceIndex = path.join(__dirname, "index.html");
+
+  if (fs.existsSync(builtIndex)) {
+    return res.sendFile(builtIndex);
+  }
+
+  if (fs.existsSync(sourceIndex)) {
+    return res.sendFile(sourceIndex);
+  }
+
+  return res.status(404).send("Kakoulou AI website not found.");
+});
+
+// =====================================
 // START SERVER
 // =====================================
 
-const PORT = process.env.PORT || 10000;
-
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("Kakoulou AI server started on port " + PORT);
+  console.log("====================================");
+  console.log("KAKOULOU AI SERVER STARTED");
+  console.log("Port: " + PORT);
   console.log("Engine: Groq");
   console.log("Model: " + MODEL);
   console.log("Internet search: " +
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
-  console.log("Image search: " +
-    (TAVILY_API_KEY ? "Enabled" : "Not configured"));
-  console.log("ElevenLabs voice: " +
+  console.log("ElevenLabs: " +
     (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
-  console.log("Avatar: Flexatar V2 (local browser rendering)");
-  console.log("Google crawling: Enabled");
-  console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
-  console.log("Bing IndexNow: Enabled");
+  console.log("Avatar: Flexatar V2");
+  console.log("Website build directory: " + DIST_DIR);
+  console.log("====================================");
 });
