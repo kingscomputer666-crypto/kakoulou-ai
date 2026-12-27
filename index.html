@@ -9,9 +9,7 @@
 <title>KAKOULOU AI</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -89,21 +87,15 @@ body {
   box-shadow: 0 15px 50px #0008;
 }
 
-/*
-  Square canvas proportions preserve the scene.
-  Zoom around Kakoulou's current position in the scene.
-*/
+/* Kakoulou portrait: larger and shifted left */
 #flexatarCanvas {
   position: absolute;
   display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1 / 1;
+  width: 210%;
+  height: 210%;
   max-width: none;
-  left: 0;
-  top: 0;
-  transform: scale(1.65);
-  transform-origin: 31% 34%;
+  left: -88%;
+  top: -27%;
   border: 0;
   background: #080808;
 }
@@ -120,8 +112,7 @@ body {
   pointer-events: none;
 }
 
-button,
-select {
+button, select {
   cursor: pointer;
   font-size: 16px;
 }
@@ -172,9 +163,7 @@ select {
   color: #d9f2ff;
 }
 
-.chat {
-  padding: 20px 0;
-}
+.chat { padding: 20px 0; }
 
 #messages {
   display: flex;
@@ -254,30 +243,17 @@ footer {
 }
 
 @media (max-width: 550px) {
-  .shell {
-    width: 92%;
-  }
-
-  .topbar h1 {
-    font-size: 19px;
-  }
+  .shell { width: 92%; }
+  .topbar h1 { font-size: 19px; }
 
   .avatar-frame {
     height: 440px;
     border-radius: 18px;
   }
 
-  #composer {
-    flex-direction: column;
-  }
-
-  #send {
-    min-height: 54px;
-  }
-
-  .bubble {
-    max-width: 100%;
-  }
+  #composer { flex-direction: column; }
+  #send { min-height: 54px; }
+  .bubble { max-width: 100%; }
 }
 </style>
 </head>
