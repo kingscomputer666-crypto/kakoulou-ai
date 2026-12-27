@@ -1,350 +1,379 @@
 
-import {
-  SceneRendererSimplified,
-  GpuContext
-} from "@flexatar/scene-runtime/scene-renderer";
-
-import {
-  createAudioTrackPreprocessor,
-  createLipSyncWorkerClient
-} from "@flexatar/scene-runtime/audio-engine";
-
-// =====================================================
-// KAKOULOU AI — FLEXATAR V2
-// =====================================================
-
 const form = document.querySelector("#composer");
 const input = document.querySelector("#message");
 const chat = document.querySelector("#chat");
 const statusEl = document.querySelector("#status");
 const welcome = document.querySelector("#welcome");
 const send = document.querySelector("#send");
+const portrait = document.querySelector(".hero-banner");
 const languageSelect = document.querySelector("#languageSelect");
-const welcomeButton = document.querySelector("#speakWelcome");
-
-const canvas = document.querySelector("#kakoulouFlexatarCanvas");
-const avatarStatus = document.querySelector("#kakoulouFlexatarStatus");
 
 let history = [];
 let currentAudio = null;
 let currentAudioUrl = null;
 
-let renderer = null;
-let lipSync = null;
-let ready = false;
-let initializing = false;
-
 const translations = {
   el: {
     thinking: "Η Κακουλού σκέφτεται…",
     ready: "Έτοιμη",
+    listen: "🔊 Ακούστε",
     placeholder: "Γράψτε την ερώτησή σας…",
-    send: "Αποστολή",
+    error: "Δεν μπορώ να συνδεθώ με την υπηρεσία AI.",
     images: "Φωτογραφίες και εικόνες",
-    sources: "Πηγές και αναφορές",
-    speaking: "Η Κακουλού μιλάει…"
+    sources: "Πηγές και αναφορές"
   },
   en: {
     thinking: "Kakoulou is thinking…",
     ready: "Ready",
+    listen: "🔊 Listen",
     placeholder: "Type your question…",
-    send: "Send",
+    error: "I can't connect to the AI service.",
     images: "Photos and images",
-    sources: "Sources and references",
-    speaking: "Kakoulou is speaking…"
+    sources: "Sources and references"
   },
   zh: {
     thinking: "卡库卢正在思考…",
     ready: "准备就绪",
+    listen: "🔊 收听",
     placeholder: "请输入您的问题…",
-    send: "发送",
+    error: "无法连接到人工智能服务。",
     images: "照片和图片",
-    sources: "来源和参考资料",
-    speaking: "卡库卢正在说话…"
+    sources: "来源和参考资料"
   },
   ru: {
     thinking: "Какуло думает…",
     ready: "Готово",
+    listen: "🔊 Слушать",
     placeholder: "Введите ваш вопрос…",
-    send: "Отправить",
+    error: "Не удаётся подключиться к ИИ.",
     images: "Фотографии и изображения",
-    sources: "Источники и ссылки",
-    speaking: "Какуло говорит…"
+    sources: "Источники и ссылки"
   },
   uk: {
     thinking: "Какуло думає…",
     ready: "Готово",
+    listen: "🔊 Слухати",
     placeholder: "Введіть своє запитання…",
-    send: "Надіслати",
+    error: "Не вдалося підключитися до ШІ.",
     images: "Фотографії та зображення",
-    sources: "Джерела та посилання",
-    speaking: "Какуло говорить…"
+    sources: "Джерела та посилання"
   },
   it: {
     thinking: "Kakoulou sta pensando…",
     ready: "Pronto",
+    listen: "🔊 Ascolta",
     placeholder: "Scrivi la tua domanda…",
-    send: "Invia",
+    error: "Impossibile connettersi al servizio AI.",
     images: "Foto e immagini",
-    sources: "Fonti e riferimenti",
-    speaking: "Kakoulou sta parlando…"
+    sources: "Fonti e riferimenti"
   },
   es: {
     thinking: "Kakoulou está pensando…",
-    ready: "Lista",
+    ready: "Listo",
+    listen: "🔊 Escuchar",
     placeholder: "Escribe tu pregunta…",
-    send: "Enviar",
+    error: "No se puede conectar al servicio de IA.",
     images: "Fotos e imágenes",
-    sources: "Fuentes y referencias",
-    speaking: "Kakoulou está hablando…"
+    sources: "Fuentes y referencias"
   }
 };
+
+const visualStyles = document.createElement("style");
+
+visualStyles.textContent = `
+.bubble.assistant {
+  background: #ffffff !important;
+  color: #202123 !important;
+  border: 1px solid #e5e5e5 !important;
+  border-radius: 17px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 22px !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.07) !important;
+  line-height: 1.7 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+.bubble.assistant h1,
+.bubble.assistant h2,
+.bubble.assistant h3,
+.bubble.assistant h4 {
+  color: #171717 !important;
+  line-height: 1.35 !important;
+  margin: 20px 0 10px !important;
+}
+
+.bubble.assistant p,
+.bubble.assistant li,
+.bubble.assistant strong,
+.bubble.assistant b,
+.bubble.assistant em {
+  color: #202123 !important;
+}
+
+.bubble.assistant p {
+  margin: 0 0 13px !important;
+}
+
+.bubble.assistant a {
+  color: #1769c2 !important;
+}
+
+.bubble.assistant ul,
+.bubble.assistant ol {
+  padding-left: 24px !important;
+  margin: 10px 0 18px !important;
+}
+
+.bubble.assistant li {
+  margin: 6px 0 !important;
+}
+
+.bubble.assistant .table-scroll {
+  width: 100% !important;
+  overflow-x: auto !important;
+  margin: 14px 0 !important;
+}
+
+.bubble.assistant table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background: white !important;
+}
+
+.bubble.assistant th {
+  background: #f2f3f5 !important;
+  color: #171717 !important;
+  border: 1px solid #dedede !important;
+  padding: 10px !important;
+  text-align: left !important;
+}
+
+.bubble.assistant td {
+  background: white !important;
+  color: #202123 !important;
+  border: 1px solid #dedede !important;
+  padding: 10px !important;
+  vertical-align: top !important;
+}
+
+.bubble.assistant .mobile-cell-label {
+  color: #555 !important;
+  font-weight: 700 !important;
+}
+
+.bubble.assistant .mobile-cell-value {
+  color: #202123 !important;
+}
+
+.kakoulou-image-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+}
+
+.kakoulou-gallery-title,
+.kakoulou-sources-title {
+  grid-column: 1 / -1;
+  color: #222 !important;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+
+.kakoulou-image-link {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #f5f5f5;
+  text-decoration: none !important;
+}
+
+.kakoulou-image-link img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #eeeeee;
+}
+
+.kakoulou-image-caption {
+  display: block;
+  padding: 8px;
+  color: #444 !important;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kakoulou-sources {
+  display: grid;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.kakoulou-source-card {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid #dedede;
+  border-radius: 10px;
+  color: #1769c2 !important;
+  text-decoration: none !important;
+}
+
+.speaker-button {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border: 1px solid #40cfc6;
+  border-radius: 20px;
+  background: #0d5264;
+  color: white;
+  cursor: pointer;
+}
+
+#flexatarCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#flexatarStatus {
+  color: #bdefff;
+}
+`;
+
+document.head.appendChild(visualStyles);
 
 function getLanguage() {
   return languageSelect?.value || "el";
 }
 
 function getText(key) {
-  return translations[getLanguage()]?.[key] ||
-    translations.en[key] ||
-    key;
+  return translations[getLanguage()]?.[key] || translations.el[key];
 }
 
-function setStatus(message) {
-  if (statusEl) statusEl.textContent = message;
+function updateLanguageInterface() {
+  if (input) input.placeholder = getText("placeholder");
+  if (send) send.textContent = getLanguage() === "el" ? "Αποστολή" : "Send";
+  if (statusEl) statusEl.textContent = getText("ready");
 }
 
-function setAvatarStatus(message) {
-  if (avatarStatus) avatarStatus.textContent = message;
+languageSelect?.addEventListener("change", updateLanguageInterface);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
-// =====================================================
-// FLEXATAR ASSET LOADING
-// =====================================================
+function renderMarkdown(text) {
+  let safe = escapeHTML(text);
 
-async function loadAsset(filename) {
-  const url = `/assets/${filename}`;
+  safe = safe.replace(/```([\s\S]*?)```/g, (_, code) =>
+    `<pre><code>${code}</code></pre>`
+  );
 
-  const response = await fetch(url);
+  safe = safe.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+  safe = safe.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+  safe = safe.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+  safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  safe = safe.replace(/\*(.*?)\*/g, "<em>$1</em>");
+  safe = safe.replace(/\n/g, "<br>");
 
-  if (!response.ok) {
-    throw new Error(
-      `Could not load ${filename}: HTTP ${response.status}`
-    );
-  }
-
-  return new Uint8Array(await response.arrayBuffer());
+  return safe;
 }
 
-// =====================================================
-// FLEXATAR INITIALIZATION
-// =====================================================
+function addBubble(role, text) {
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${role}`;
+  bubble.textContent = text;
+  document.querySelector("#messages").appendChild(bubble);
+  return bubble;
+}
 
-async function initializeFlexatar() {
-  if (ready || initializing) return;
+function addImageGallery(container, images) {
+  if (!Array.isArray(images) || !images.length) return;
 
-  initializing = true;
+  const gallery = document.createElement("div");
+  gallery.className = "kakoulou-image-gallery";
 
-  try {
-    if (!canvas) {
-      throw new Error("Flexatar canvas was not found in index.html.");
+  const heading = document.createElement("div");
+  heading.className = "kakoulou-gallery-title";
+  heading.textContent = getText("images");
+  gallery.appendChild(heading);
+
+  images.slice(0, 8).forEach(item => {
+    const url = typeof item === "string" ? item : item.url;
+    if (!url || !/^https?:\/\//i.test(url)) return;
+
+    const link = document.createElement("a");
+    link.className = "kakoulou-image-link";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = typeof item === "object" ? item.title || "Image" : "Image";
+    img.loading = "lazy";
+
+    link.appendChild(img);
+
+    if (item.title) {
+      const caption = document.createElement("span");
+      caption.className = "kakoulou-image-caption";
+      caption.textContent = item.title;
+      link.appendChild(caption);
     }
 
-    setAvatarStatus("Loading Kakoulou's scene…");
-
-    const gpuContext = new GpuContext();
-
-    renderer = new SceneRendererSimplified({
-      gpuContext
-    });
-
-    renderer.renderTo(canvas);
-
-    // Load scene
-    await renderer.setScene(
-      await loadAsset("scene.bundle.bin")
-    );
-
-    // Load animation patterns
-    setAvatarStatus("Loading animations…");
-
-    for (const pattern of ["calm", "lively", "silent"]) {
-      renderer.addAnimationPattern(
-        pattern,
-        await loadAsset(`${pattern}_pattern.bin`)
-      );
-    }
-
-    renderer.setAvatarAnimationPattern("silent");
-
-    // Load custom Kakoulou avatar
-    setAvatarStatus("Loading Kakoulou's avatar…");
-
-    await renderer.setAvatar(
-      await loadAsset("kakoulou.p")
-    );
-
-    // Load V2 animation insertions
-    setAvatarStatus("Preparing facial animations…");
-
-    await renderer.setInsertion(
-      await loadAsset("animation-insertions.bundle.bin"),
-      "2.00",
-      {
-        minIntervalMs: 7000,
-        maxIntervalMs: 12000,
-        baseHeadTiltWeight: 0
-      }
-    );
-
-    // Match canvas dimensions to the scene
-    const scene = renderer.sceneResource?.scene;
-
-    if (scene?.width && scene?.height) {
-      canvas.width = scene.width;
-      canvas.height = scene.height;
-    }
-
-    renderer.renderTo(canvas);
-
-    // Start animation loop
-    renderer.animationLoop(
-      timeMs => renderer.render(timeMs),
-      { fps: 30 }
-    ).start();
-
-    ready = true;
-
-    setAvatarStatus("Kakoulou is ready.");
-
-    console.log("Flexatar initialized successfully.");
-
-    // Start lip-sync separately so a lip-sync issue
-    // does not prevent the avatar from being displayed.
-    initializeLipSync().catch(error => {
-      console.error("Lip-sync initialization failed:", error);
-      setAvatarStatus("Kakoulou is ready. Lip-sync unavailable.");
-    });
-
-  } catch (error) {
-    console.error("Flexatar initialization failed:", error);
-
-    setAvatarStatus(
-      `Avatar error: ${error.message}`
-    );
-
-  } finally {
-    initializing = false;
-  }
-}
-
-// =====================================================
-// FLEXATAR LIP SYNC
-// =====================================================
-
-async function initializeLipSync() {
-  if (!ready || lipSync) return;
-
-  lipSync = createLipSyncWorkerClient({
-    nnPath: `${window.location.origin}/models`,
-
-    onSpeechState: state => {
-      if (!renderer) return;
-
-      // First five values are viseme weights.
-      renderer.driveAvatar({
-        speechState: state.slice(0, 5)
-      });
-
-      const speaking = Number(state[5] ?? 0) >= 0.5;
-
-      renderer.setAvatarAnimationPattern(
-        speaking ? "silent" : "lively"
-      );
-    }
+    gallery.appendChild(link);
   });
 
-  await lipSync.ready;
-
-  console.log("Flexatar lip-sync is ready.");
+  if (gallery.children.length > 1) container.appendChild(gallery);
 }
 
-// =====================================================
-// AUDIO PLAYBACK AND AVATAR LIP SYNC
-// =====================================================
+function addSources(container, sources) {
+  if (!Array.isArray(sources) || !sources.length) return;
 
-async function playAudioWithAvatar(audioElement) {
-  if (!ready || !lipSync || !audioElement) return;
+  const section = document.createElement("div");
+  section.className = "kakoulou-sources";
 
-  let audioContext;
-  let audioSource;
-  let destination;
-  let preprocessor;
+  const heading = document.createElement("div");
+  heading.className = "kakoulou-sources-title";
+  heading.textContent = getText("sources");
+  section.appendChild(heading);
 
-  try {
-    audioContext = new AudioContext();
+  sources.forEach(source => {
+    const url = typeof source === "string" ? source : source.url;
+    if (!url || !/^https?:\/\//i.test(url)) return;
 
-    await audioContext.resume();
+    const link = document.createElement("a");
+    link.className = "kakoulou-source-card";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = typeof source === "object"
+      ? source.title || url
+      : url;
 
-    audioSource =
-      audioContext.createMediaElementSource(audioElement);
+    section.appendChild(link);
+  });
 
-    destination =
-      audioContext.createMediaStreamDestination();
-
-    audioSource.connect(destination);
-    audioSource.connect(audioContext.destination);
-
-    preprocessor = createAudioTrackPreprocessor({
-      onChunk: chunk => {
-        lipSync?.send(chunk);
-      }
-    });
-
-    await preprocessor.start(
-      destination.stream.getAudioTracks()[0]
-    );
-
-    const cleanup = async () => {
-      try {
-        await preprocessor?.stop();
-      } catch (_) {}
-
-      try {
-        audioSource?.disconnect();
-      } catch (_) {}
-
-      try {
-        await audioContext?.close();
-      } catch (_) {}
-    };
-
-    audioElement.addEventListener("ended", cleanup, {
-      once: true
-    });
-
-    audioElement.addEventListener("error", cleanup, {
-      once: true
-    });
-
-  } catch (error) {
-    console.warn("Avatar lip-sync connection failed:", error);
-
-    try {
-      await audioContext?.close();
-    } catch (_) {}
-  }
+  if (section.children.length > 1) container.appendChild(section);
 }
-
-// =====================================================
-// VOICE
-// =====================================================
 
 function stopVoice() {
   if (currentAudio) {
     currentAudio.pause();
-    currentAudio.removeAttribute("src");
-    currentAudio.load();
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
     currentAudio = null;
   }
 
@@ -353,280 +382,125 @@ function stopVoice() {
     currentAudioUrl = null;
   }
 
-  if (renderer && ready) {
-    renderer.setAvatarAnimationPattern("silent");
-  }
+  stopFlexatarLipSync();
+  portrait?.classList.remove("is-speaking");
 }
 
 async function speakText(text) {
+  stopVoice();
+
   try {
-    stopVoice();
-
-    setStatus(getText("speaking"));
-
     const response = await fetch("/api/voice", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: String(text).slice(0, 5000),
+        text,
         language: getLanguage()
       })
     });
 
     if (!response.ok) {
-      let message = "Voice generation failed.";
-
-      try {
-        const data = await response.json();
-        message = data.error || message;
-      } catch (_) {}
-
-      throw new Error(message);
+      const error = await response.text();
+      throw new Error(error || "Voice service unavailable");
     }
 
     const audioBlob = await response.blob();
-
     currentAudioUrl = URL.createObjectURL(audioBlob);
-
     currentAudio = new Audio(currentAudioUrl);
+    currentAudio.preload = "auto";
 
-    currentAudio.onplay = () => {
-      setStatus(getText("speaking"));
+    currentAudio.onplay = async () => {
+      portrait?.classList.add("is-speaking");
+      statusEl.textContent = "Kakoulou is speaking…";
 
-      if (ready) {
-        playAudioWithAvatar(currentAudio);
+      try {
+        await startFlexatarLipSync(currentAudio);
+      } catch (error) {
+        console.warn("Flexatar lip-sync could not start:", error);
       }
     };
 
     currentAudio.onended = () => {
-      if (renderer && ready) {
-        renderer.setAvatarAnimationPattern("silent");
-      }
-
-      setStatus(getText("ready"));
-
-      if (currentAudioUrl) {
-        URL.revokeObjectURL(currentAudioUrl);
-        currentAudioUrl = null;
-      }
-
-      currentAudio = null;
+      stopFlexatarLipSync();
+      stopVoice();
+      statusEl.textContent = getText("ready");
     };
 
     currentAudio.onerror = () => {
-      setStatus("Voice playback failed.");
+      stopFlexatarLipSync();
+      stopVoice();
+      statusEl.textContent = "Voice playback failed.";
     };
 
     await currentAudio.play();
 
   } catch (error) {
+    stopFlexatarLipSync();
+    stopVoice();
     console.error("Voice error:", error);
 
-    setStatus(error.message || "Voice playback failed.");
+    statusEl.textContent =
+      /play|gesture|interact/i.test(error.message)
+        ? "Tap the sound button to allow audio playback."
+        : error.message;
   }
 }
 
-// =====================================================
-// SAFE HTML AND MARKDOWN
-// =====================================================
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+function addSpeakerButton(element, text) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = getText("listen");
+  button.className = "speaker-button";
+  button.addEventListener("click", () => speakText(text));
+  element.appendChild(button);
 }
 
-function renderMarkdown(value) {
-  let text = escapeHTML(value);
+const welcomeButton = document.querySelector("#speakWelcome");
 
-  text = text.replace(
-    /```([\s\S]*?)```/g,
-    (_, code) => `<pre><code>${code}</code></pre>`
-  );
-
-  text = text.replace(/^### (.*)$/gm, "<h3>$1</h3>");
-  text = text.replace(/^## (.*)$/gm, "<h2>$1</h2>");
-  text = text.replace(/^# (.*)$/gm, "<h1>$1</h1>");
-
-  text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/\*(.*?)\*/g, "<em>$1</em>");
-  text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
-
-  text = text.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
-  );
-
-  text = text.replace(/^\s*[-*] (.*)$/gm, "<li>$1</li>");
-  text = text.replace(/(<li>[\s\S]*?<\/li>)/g, "<ul>$1</ul>");
-
-  text = text.replace(/\n{2,}/g, "</p><p>");
-  text = text.replace(/\n/g, "<br>");
-
-  return `<p>${text}</p>`;
+if (welcomeButton) {
+  welcomeButton.addEventListener("click", () => {
+    speakText(
+      "Η Ιωάννα Κακουλλου σας καλωσορίζει. " +
+      "Πως μπορώ να σας βοηθήσω;"
+    );
+  });
 }
 
-// =====================================================
-// CHAT DISPLAY
-// =====================================================
+window.addEventListener("load", () => {
+  window.setTimeout(() => {
+    if (!sessionStorage.getItem("kakoulouWelcomeAttempted")) {
+      sessionStorage.setItem("kakoulouWelcomeAttempted", "1");
+      speakText(
+        "Η Ιωάννα Κακουλλου σας καλωσορίζει. " +
+        "Πως μπορώ να σας βοηθήσω;"
+      );
+    }
+  }, 1100);
+});
 
-function addBubble(role, text) {
-  const element = document.createElement("div");
-
-  element.className = `bubble ${role}`;
-
-  if (role === "assistant") {
-    element.innerHTML = renderMarkdown(text);
-  } else {
-    element.textContent = text;
-  }
-
-  chat?.appendChild(element);
-
-  if (chat) {
-    chat.scrollTop = chat.scrollHeight;
-  }
-
-  return element;
-}
-
-// =====================================================
-// SEARCH IMAGES AND SOURCES
-// =====================================================
-
-function addExtraContent(element, data) {
-  if (!element || !data) return;
-
-  if (Array.isArray(data.images) && data.images.length) {
-    const gallery = document.createElement("div");
-
-    gallery.className = "kakoulou-image-gallery";
-
-    const heading = document.createElement("div");
-
-    heading.className = "kakoulou-gallery-title";
-    heading.textContent = getText("images");
-
-    gallery.appendChild(heading);
-
-    data.images.slice(0, 8).forEach(item => {
-      const url = typeof item === "string" ? item : item.url;
-
-      if (!url) return;
-
-      const link = document.createElement("a");
-
-      link.className = "kakoulou-image-link";
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-
-      const image = document.createElement("img");
-
-      image.src = url;
-      image.alt = typeof item === "string"
-        ? "Image"
-        : (item.title || "Image");
-
-      image.loading = "lazy";
-
-      link.appendChild(image);
-
-      const caption = document.createElement("span");
-
-      caption.className = "kakoulou-image-caption";
-      caption.textContent = typeof item === "string"
-        ? ""
-        : (item.title || "");
-
-      link.appendChild(caption);
-      gallery.appendChild(link);
-    });
-
-    element.appendChild(gallery);
-  }
-
-  if (Array.isArray(data.sources) && data.sources.length) {
-    const sources = document.createElement("div");
-
-    sources.className = "kakoulou-sources";
-
-    const heading = document.createElement("div");
-
-    heading.className = "kakoulou-sources-title";
-    heading.textContent = getText("sources");
-
-    sources.appendChild(heading);
-
-    data.sources.slice(0, 10).forEach(item => {
-      const url = typeof item === "string" ? item : item.url;
-
-      if (!url) return;
-
-      const link = document.createElement("a");
-
-      link.className = "kakoulou-source-card";
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-
-      const strong = document.createElement("strong");
-
-      strong.textContent = typeof item === "string"
-        ? url
-        : (item.title || url);
-
-      const small = document.createElement("small");
-
-      small.textContent = url;
-
-      link.append(strong, small);
-
-      sources.appendChild(link);
-    });
-
-    element.appendChild(sources);
-  }
-}
-
-// =====================================================
-// CHAT REQUEST
-// =====================================================
-
-async function sendMessage(message) {
-  const question = String(message || "").trim();
-
-  if (!question || !input || !send) return;
+async function submit(text = input.value) {
+  text = text.trim();
+  if (!text) return;
 
   stopVoice();
 
-  addBubble("user", question);
-
-  history.push({
-    role: "user",
-    content: question
-  });
-
+  if (welcome) welcome.hidden = true;
   input.value = "";
-  send.disabled = true;
 
-  setStatus(getText("thinking"));
+  history.push({ role: "user", content: text });
+  addBubble("user", text);
+
+  send.disabled = true;
+  statusEl.textContent = getText("thinking");
+
+  const pending = addBubble("assistant", getText("thinking"));
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: question,
-        history,
+        messages: history,
         language: getLanguage()
       })
     });
@@ -634,108 +508,300 @@ async function sendMessage(message) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "Could not connect to Kakoulou AI."
-      );
+      throw new Error(data.error || "AI service unavailable");
     }
 
-    const answer =
-      data.reply ||
-      data.answer ||
-      data.response ||
-      data.message ||
-      data.text ||
-      "I couldn't produce an answer.";
+    pending.innerHTML = "";
+
+    addImageGallery(pending, data.images);
+
+    const answer = document.createElement("div");
+    answer.className = "kakoulou-answer-text";
+    answer.innerHTML = renderMarkdown(data.reply);
+    pending.appendChild(answer);
+
+    addSources(pending, data.sources);
 
     history.push({
       role: "assistant",
-      content: answer
+      content: data.reply
     });
 
-    const bubble = addBubble("assistant", answer);
+    addSpeakerButton(pending, data.reply);
+    statusEl.textContent = getText("ready");
 
-    addExtraContent(bubble, data);
-
-    setStatus(getText("ready"));
-
-    if (data.speak !== false) {
-      await speakText(answer);
-    }
+    speakText(data.reply);
 
   } catch (error) {
-    console.error("Chat error:", error);
-
-    addBubble(
-      "assistant",
-      error.message || "I can't connect to the AI service."
-    );
-
-    setStatus(getText("ready"));
+    pending.textContent = getText("error") + "\n\n" + error.message;
+    statusEl.textContent = "Connection needed";
 
   } finally {
     send.disabled = false;
-    input?.focus();
+    input.focus();
   }
 }
 
-// =====================================================
-// LANGUAGE INTERFACE
-// =====================================================
-
-function updateLanguageInterface() {
-  if (input) {
-    input.placeholder = getText("placeholder");
-  }
-
-  if (send) {
-    send.textContent = getText("send");
-  }
-
-  if (statusEl) {
-    statusEl.textContent = getText("ready");
-  }
-}
-
-// =====================================================
-// EVENT LISTENERS
-// =====================================================
-
-form?.addEventListener("submit", event => {
+form.addEventListener("submit", event => {
   event.preventDefault();
-
-  sendMessage(input?.value);
+  submit();
 });
 
-languageSelect?.addEventListener("change", () => {
-  updateLanguageInterface();
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => submit(button.dataset.prompt));
 });
 
-welcomeButton?.addEventListener("click", () => {
-  const greeting =
-    welcome?.textContent?.trim() ||
-    "Kakoulou welcomes you.";
-
-  speakText(greeting);
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
 });
 
-// =====================================================
-// START APPLICATION
-// =====================================================
+/* ================ FLEXATAR V2 ================= */
 
-updateLanguageInterface();
+let flexatarRenderer = null;
+let flexatarLipSync = null;
+let flexatarPreprocessor = null;
+let flexatarAudioContext = null;
+let flexatarMediaSource = null;
+let flexatarAudioDestination = null;
+let flexatarReady = false;
+let flexatarStarting = null;
 
-initializeFlexatar().catch(error => {
-  console.error("Kakoulou startup error:", error);
+async function fetchFlexatarAsset(file) {
+  const response = await fetch(`/assets/${file}`);
 
-  setAvatarStatus(
-    `Kakoulou could not start: ${error.message}`
-  );
-});
+  if (!response.ok) {
+    throw new Error(
+      `Could not load Flexatar asset ${file} (${response.status}).`
+    );
+  }
 
-window.addEventListener("beforeunload", () => {
-  stopVoice();
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function initFlexatar() {
+  if (flexatarReady) return;
+  if (flexatarStarting) return flexatarStarting;
+
+  flexatarStarting = (async () => {
+    const stage = document.querySelector("#flexatarCanvas");
+    const status = document.querySelector("#flexatarStatus");
+
+    if (!stage) {
+      throw new Error("Flexatar canvas is missing from the page.");
+    }
+
+    if (status) {
+      status.textContent = "Φορτώνεται η ζωντανή Κακουλού…";
+    }
+
+    const rendererModule = await import(
+      "https://esm.sh/@flexatar/scene-runtime@0.3.1/scene-renderer"
+    );
+
+    const audioModule = await import(
+      "https://esm.sh/@flexatar/scene-runtime@0.3.1/audio-engine"
+    );
+
+    const {
+      SceneRendererSimplified,
+      GpuContext
+    } = rendererModule;
+
+    const {
+      createAudioTrackPreprocessor,
+      createLipSyncWorkerClient
+    } = audioModule;
+
+    if (!SceneRendererSimplified || !GpuContext) {
+      throw new Error("Flexatar renderer module is missing required exports.");
+    }
+
+    flexatarRenderer = new SceneRendererSimplified({
+      gpuContext: new GpuContext()
+    });
+
+    flexatarRenderer.renderTo(stage);
+
+    await flexatarRenderer.setScene(
+      await fetchFlexatarAsset("scene.bundle.bin")
+    );
+
+    for (const pattern of ["calm", "lively", "silent"]) {
+      flexatarRenderer.addAnimationPattern(
+        pattern,
+        await fetchFlexatarAsset(`${pattern}_pattern.bin`)
+      );
+    }
+
+    flexatarRenderer.setAvatarAnimationPattern("silent");
+
+    await flexatarRenderer.setAvatar(
+      await fetchFlexatarAsset("kakoulou.p")
+    );
+
+    // Set the initial facial state before loading animation insertions.
+    await flexatarRenderer.setAvatarEmotion(0);
+
+    await flexatarRenderer.setInsertion(
+      await fetchFlexatarAsset("animation-insertions.bundle.bin"),
+      "2.00",
+      {
+        minIntervalMs: 7000,
+        maxIntervalMs: 12000,
+        baseHeadTiltWeight: 0
+      }
+    );
+
+    const scene = flexatarRenderer.sceneResource?.scene;
+
+    if (scene?.width && scene?.height) {
+      stage.width = scene.width;
+      stage.height = scene.height;
+    }
+
+    flexatarRenderer.renderTo(stage);
+
+    flexatarRenderer.animationLoop(
+      timeMs => flexatarRenderer.render(timeMs),
+      { fps: 30 }
+    ).start();
+
+    flexatarLipSync = createLipSyncWorkerClient({
+      nnPath: new URL("/models", window.location.origin).href,
+
+      onSpeechState: state => {
+        flexatarRenderer.driveAvatar({
+          speechState: state.slice(0, 5)
+        });
+
+        const speaking = Number(state[5] ?? 0) >= 0.5;
+
+        flexatarRenderer.setAvatarAnimationPattern(
+          speaking ? "silent" : "lively"
+        );
+      },
+
+      onError: error => {
+        console.error("Flexatar lip-sync:", error);
+      }
+    });
+
+    await flexatarLipSync.ready;
+
+    flexatarPreprocessor = createAudioTrackPreprocessor({
+      onChunk: chunk => flexatarLipSync.send(chunk),
+
+      onError: error => {
+        console.error("Flexatar audio preprocessor:", error);
+      }
+    });
+
+    flexatarReady = true;
+
+    if (status) {
+      status.textContent = "Η Κακουλού είναι έτοιμη.";
+    }
+  })();
 
   try {
-    lipSync?.destroy();
-  } catch (_) {}
+    await flexatarStarting;
+  } finally {
+    flexatarStarting = null;
+  }
+}
+
+async function startFlexatarLipSync(audioElement) {
+  await initFlexatar();
+
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    throw new Error("Web Audio is not supported in this browser.");
+  }
+
+  if (!flexatarAudioContext) {
+    flexatarAudioContext = new AudioContextClass();
+  }
+
+  if (flexatarAudioContext.state === "suspended") {
+    await flexatarAudioContext.resume();
+  }
+
+  if (flexatarMediaSource) {
+    try {
+      flexatarMediaSource.disconnect();
+    } catch (_) {}
+  }
+
+  flexatarMediaSource =
+    flexatarAudioContext.createMediaElementSource(audioElement);
+
+  flexatarAudioDestination =
+    flexatarAudioContext.createMediaStreamDestination();
+
+  flexatarMediaSource.connect(flexatarAudioContext.destination);
+  flexatarMediaSource.connect(flexatarAudioDestination);
+
+  await flexatarPreprocessor.start(
+    flexatarAudioDestination.stream.getAudioTracks()[0]
+  );
+
+  const status = document.querySelector("#flexatarStatus");
+
+  if (status) {
+    status.textContent = "Η Κακουλού μιλάει…";
+  }
+}
+
+async function stopFlexatarLipSync() {
+  if (flexatarPreprocessor) {
+    try {
+      await flexatarPreprocessor.stop();
+    } catch (_) {}
+  }
+
+  if (flexatarMediaSource) {
+    try {
+      flexatarMediaSource.disconnect();
+    } catch (_) {}
+
+    flexatarMediaSource = null;
+  }
+
+  if (flexatarAudioDestination) {
+    flexatarAudioDestination.stream
+      .getTracks()
+      .forEach(track => track.stop());
+
+    flexatarAudioDestination = null;
+  }
+
+  if (flexatarRenderer) {
+    flexatarRenderer.setAvatarAnimationPattern("silent");
+  }
+
+  const status = document.querySelector("#flexatarStatus");
+
+  if (status && flexatarReady) {
+    status.textContent = "Η Κακουλού είναι έτοιμη.";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initFlexatar().catch(error => {
+    console.error("Flexatar initialization failed:", error);
+
+    const status = document.querySelector("#flexatarStatus");
+
+    if (status) {
+      status.textContent =
+        `Η Κακουλού δεν φορτώθηκε: ${error.message}`;
+    }
+  });
 });
+
+updateLanguageInterface();
