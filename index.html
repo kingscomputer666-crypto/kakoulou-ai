@@ -89,15 +89,21 @@ body {
   box-shadow: 0 15px 50px #0008;
 }
 
-/* Enlarged portrait crop */
+/*
+  Square canvas proportions preserve the scene.
+  Zoom around Kakoulou's current position in the scene.
+*/
 #flexatarCanvas {
   position: absolute;
   display: block;
-  width: 190%;
-  height: 190%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
   max-width: none;
-  left: -45%;
-  top: -25%;
+  left: 0;
+  top: 0;
+  transform: scale(1.65);
+  transform-origin: 31% 34%;
   border: 0;
   background: #080808;
 }
@@ -297,7 +303,6 @@ footer {
   </div>
 
   <h2>Η Ιωάννα Κακουλλου Σας Καλωσορίζει</h2>
-
   <p>Πως Μπορώ Να Σας Βοηθήσω;</p>
 
   <button id="speakWelcome" type="button">
@@ -324,11 +329,9 @@ footer {
     <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
       Εξήγησέ μου κάτι
     </button>
-
     <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
       Βοήθησέ με
     </button>
-
     <button data-prompt="Μάθε μου κάτι καινούργιο">
       Μάθε μου κάτι νέο
     </button>
@@ -337,7 +340,6 @@ footer {
 </section>
 
 <section class="chat" id="chat">
-
   <div id="messages" aria-live="polite"></div>
 
   <form id="composer">
@@ -348,16 +350,10 @@ footer {
       autocomplete="off"
       required
     >
-
-    <button id="send" type="submit">
-      Αποστολή
-    </button>
+    <button id="send" type="submit">Αποστολή</button>
   </form>
 
-  <div id="status">
-    Έτοιμη να σας βοηθήσω.
-  </div>
-
+  <div id="status">Έτοιμη να σας βοηθήσω.</div>
 </section>
 
 <footer>
@@ -367,6 +363,5 @@ footer {
 </main>
 
 <script type="module" src="/app.js"></script>
-
 </body>
 </html>
