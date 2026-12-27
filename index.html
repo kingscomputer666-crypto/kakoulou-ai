@@ -2,334 +2,348 @@
 <!DOCTYPE html>
 <html lang="el">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#061b2b">
-  <meta name="description" content="KAKOULOU AI - Your personal AI assistant.">
-  <title>KAKOULOU AI</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#061b2b">
+<title>KAKOULOU AI</title>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+* { box-sizing: border-box; }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: #e8f7ff;
-      font-family: Arial, sans-serif;
-      background:
-        radial-gradient(ellipse at 50% 20%, #155477, transparent 60%),
-        linear-gradient(145deg, #041521, #082b43 55%, #041521);
-    }
+body {
+  margin: 0;
+  color: #e8f7ff;
+  font-family: Arial, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 20%, #155477, transparent 60%),
+    linear-gradient(145deg, #041521, #082b43 55%, #041521);
+}
 
-    .shell {
-      width: min(950px, 94%);
-      margin: auto;
-      padding: 18px 0 35px;
-    }
+.shell {
+  width: min(950px, 94%);
+  margin: auto;
+  padding: 18px 0 35px;
+}
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      padding: 12px 4px 20px;
-      border-bottom: 1px solid #28617b;
-    }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 4px 20px;
+  border-bottom: 1px solid #28617b;
+}
 
-    .logo {
-      width: 55px;
-      height: 55px;
-      display: grid;
-      place-items: center;
-      border-radius: 17px;
-      background: linear-gradient(135deg, #16b9d1, #4564df);
-      font-size: 30px;
-      font-weight: bold;
-    }
+.logo {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #16b9d1, #4564df);
+  font-size: 30px;
+  font-weight: bold;
+}
 
-    .topbar h1 {
-      margin: 0;
-      font-size: 23px;
-      letter-spacing: 2px;
-    }
+.topbar h1 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: 2px;
+}
 
-    .topbar p {
-      margin: 5px 0 0;
-      color: #a9ccdc;
-      font-size: 14px;
-    }
+.topbar p {
+  margin: 5px 0 0;
+  color: #a9ccdc;
+  font-size: 14px;
+}
 
-    .welcome {
-      text-align: center;
-      padding: 22px 0;
-    }
+.welcome {
+  text-align: center;
+  padding: 22px 0;
+}
 
-    .avatar-frame {
-      width: min(100%, 720px);
-      height: clamp(390px, 75vw, 650px);
-      margin: 0 auto 24px;
-      overflow: hidden;
-      position: relative;
-      border-radius: 25px;
-      background:
-        radial-gradient(ellipse at 70% 40%, #17617b, transparent 65%),
-        linear-gradient(145deg, #082c43, #061725);
-      border: 1px solid #287b96;
-      box-shadow: 0 15px 50px #0008;
-    }
+.welcome h2 {
+  font-size: clamp(25px, 5vw, 38px);
+  line-height: 1.3;
+  margin: 15px 0;
+}
 
-    #flexatarCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 75% center;
-    }
+.welcome p {
+  color: #b7d4e4;
+  font-size: 20px;
+  line-height: 1.6;
+}
 
-    #flexatarStatus {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      text-align: center;
-      color: #bdefff;
-      font-size: 12px;
-      text-shadow: 0 2px 5px #000;
-      pointer-events: none;
-    }
+.avatar-frame {
+  position: relative;
+  width: min(100%, 720px);
+  height: clamp(440px, 75vw, 650px);
+  margin: 0 auto 24px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #080808;
+  border: 1px solid #287b96;
+  box-shadow: 0 15px 50px #0008;
+}
 
-    .welcome h2 {
-      font-size: clamp(25px, 5vw, 38px);
-      line-height: 1.3;
-      margin: 15px 0;
-      color: #ffffff;
-    }
+/*
+  Zoom into the right-hand portrait area of the
+  existing Flexatar scene. The original canvas
+  remains active, so its animation can continue.
+*/
+#flexatarCanvas {
+  position: absolute;
+  display: block;
+  width: 132%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-width: none;
+  left: -24%;
+  top: -14%;
+  border: 0;
+  background: #080808;
+}
 
-    .welcome p {
-      color: #b7d4e4;
-      font-size: 18px;
-      line-height: 1.6;
-    }
+#flexatarStatus {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  text-align: center;
+  color: #bdefff;
+  font-size: 12px;
+  text-shadow: 0 2px 5px #000;
+  pointer-events: none;
+}
 
-    button, select { cursor: pointer; font-size: 16px; }
+button, select {
+  cursor: pointer;
+  font-size: 16px;
+}
 
-    #speakWelcome {
-      padding: 14px 24px;
-      border: 1px solid #37d9d0;
-      border-radius: 30px;
-      background: linear-gradient(135deg, #087b8c, #155b83);
-      color: white;
-      font-weight: bold;
-    }
+#speakWelcome {
+  padding: 14px 24px;
+  border: 1px solid #37d9d0;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #087b8c, #155b83);
+  color: white;
+  font-weight: bold;
+}
 
-    .language-area {
-      margin: 24px auto 10px;
-      max-width: 340px;
-    }
+.language-area {
+  margin: 24px auto 10px;
+  max-width: 340px;
+}
 
-    .language-label {
-      display: block;
-      margin-bottom: 10px;
-      color: #b7d4e4;
-    }
+.language-label {
+  display: block;
+  margin-bottom: 10px;
+  color: #b7d4e4;
+}
 
-    #languageSelect {
-      width: 100%;
-      padding: 14px 18px;
-      border: 1px solid #40cfc6;
-      border-radius: 25px;
-      background: #103750;
-      color: #e8f7ff;
-      font-size: 17px;
-    }
+#languageSelect {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid #40cfc6;
+  border-radius: 25px;
+  background: #103750;
+  color: #e8f7ff;
+  font-size: 17px;
+}
 
-    .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 25px;
-    }
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
 
-    .suggestions button {
-      padding: 12px 18px;
-      border: 1px solid #39718b;
-      border-radius: 30px;
-      background: #103750;
-      color: #d9f2ff;
-    }
+.suggestions button {
+  padding: 12px 18px;
+  border: 1px solid #39718b;
+  border-radius: 30px;
+  background: #103750;
+  color: #d9f2ff;
+}
 
-    .chat { padding: 20px 0; }
+.chat { padding: 20px 0; }
 
-    #messages {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-bottom: 22px;
-    }
+#messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 22px;
+}
 
-    .bubble {
-      max-width: 90%;
-      padding: 15px 18px;
-      border-radius: 18px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
+.bubble {
+  max-width: 90%;
+  padding: 15px 18px;
+  border-radius: 18px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
-    .bubble.user {
-      align-self: flex-end;
-      background: #126d91;
-    }
+.bubble.user {
+  align-self: flex-end;
+  background: #126d91;
+}
 
-    .bubble.assistant {
-      align-self: flex-start;
-      background: #123b51;
-      border: 1px solid #28617b;
-    }
+.bubble.assistant {
+  align-self: flex-start;
+  background: #123b51;
+  border: 1px solid #28617b;
+}
 
-    #composer {
-      display: flex;
-      gap: 12px;
-    }
+#composer {
+  display: flex;
+  gap: 12px;
+}
 
-    #message {
-      flex: 1;
-      min-width: 0;
-      min-height: 60px;
-      padding: 16px 20px;
-      border: 2px solid #287b96;
-      border-radius: 20px;
-      background: #0b263a;
-      color: white;
-      font-size: 17px;
-    }
+#message {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 16px 20px;
+  border: 2px solid #287b96;
+  border-radius: 20px;
+  background: #0b263a;
+  color: white;
+  font-size: 17px;
+}
 
-    #send {
-      min-width: 110px;
-      padding: 15px;
-      border: none;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #11b9c9, #3978db);
-      color: white;
-      font-weight: bold;
-    }
+#send {
+  min-width: 110px;
+  padding: 15px;
+  border: none;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #11b9c9, #3978db);
+  color: white;
+  font-weight: bold;
+}
 
-    #status {
-      min-height: 22px;
-      margin-top: 12px;
-      color: #91c6d9;
-      font-size: 13px;
-    }
+#status {
+  min-height: 22px;
+  margin-top: 12px;
+  color: #91c6d9;
+  font-size: 13px;
+}
 
-    .speaker-button {
-      margin-top: 12px;
-      padding: 8px 13px;
-      border: 1px solid #40cfc6;
-      border-radius: 20px;
-      background: #0d5264;
-      color: white;
-    }
+.speaker-button {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border: 1px solid #40cfc6;
+  border-radius: 20px;
+  background: #0d5264;
+  color: white;
+}
 
-    footer {
-      padding-top: 25px;
-      text-align: center;
-      color: #82aabd;
-      font-size: 13px;
-    }
+footer {
+  padding-top: 25px;
+  text-align: center;
+  color: #82aabd;
+  font-size: 13px;
+}
 
-    @media (max-width: 550px) {
-      .shell { width: 92%; }
-      .topbar h1 { font-size: 19px; }
-      .avatar-frame {
-        height: 440px;
-        border-radius: 20px;
-      }
-      #composer { flex-direction: column; }
-      #send { min-height: 54px; }
-      .bubble { max-width: 100%; }
-    }
-  </style>
+@media (max-width: 550px) {
+  .shell { width: 92%; }
+
+  .topbar h1 { font-size: 19px; }
+
+  .avatar-frame {
+    height: 440px;
+    border-radius: 18px;
+  }
+
+  #composer { flex-direction: column; }
+
+  #send { min-height: 54px; }
+
+  .bubble { max-width: 100%; }
+}
+</style>
 </head>
 
 <body>
-  <main class="shell">
+<main class="shell">
 
-    <header class="topbar">
-      <div class="logo">K</div>
-      <div>
-        <h1>KAKOULOU AI</h1>
-        <p>Η προσωπική σας βοηθός τεχνητής νοημοσύνης</p>
-      </div>
-    </header>
+<header class="topbar">
+  <div class="logo">K</div>
+  <div>
+    <h1>KAKOULOU AI</h1>
+    <p>Η προσωπική σας βοηθός τεχνητής νοημοσύνης</p>
+  </div>
+</header>
 
-    <section class="welcome" id="welcome">
+<section class="welcome" id="welcome">
 
-      <div class="avatar-frame">
-        <canvas id="flexatarCanvas"></canvas>
-        <div id="flexatarStatus">Φορτώνεται η ζωντανή Κακουλού…</div>
-      </div>
+  <div class="avatar-frame">
+    <canvas id="flexatarCanvas"></canvas>
+    <div id="flexatarStatus">
+      Φορτώνεται η ζωντανή Κακουλού…
+    </div>
+  </div>
 
-      <h2>Η Ιωάννα Κακουλλου Σας Καλωσορίζει</h2>
+  <h2>Η Ιωάννα Κακουλλου Σας Καλωσορίζει</h2>
+  <p>Πως Μπορώ Να Σας Βοηθήσω;</p>
 
-      <p>Πως Μπορώ Να Σας Βοηθήσω;</p>
+  <button id="speakWelcome" type="button">
+    🔊 Ακούστε την Κακουλού
+  </button>
 
-      <button id="speakWelcome" type="button">
-        🔊 Ακούστε την Κακουλού
-      </button>
+  <div class="language-area">
+    <label class="language-label" for="languageSelect">
+      🌐 Επιλέξτε γλώσσα / Choose language
+    </label>
 
-      <div class="language-area">
-        <label class="language-label" for="languageSelect">
-          🌐 Επιλέξτε γλώσσα / Choose language
-        </label>
+    <select id="languageSelect">
+      <option value="el">🇬🇷 Ελληνικά</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="zh">🇨🇳 中文</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="uk">🇺🇦 Українська</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="es">🇪🇸 Español</option>
+    </select>
+  </div>
 
-        <select id="languageSelect">
-          <option value="el">🇬🇷 Ελληνικά</option>
-          <option value="en">🇬🇧 English</option>
-          <option value="zh">🇨🇳 中文</option>
-          <option value="ru">🇷🇺 Русский</option>
-          <option value="uk">🇺🇦 Українська</option>
-          <option value="it">🇮🇹 Italiano</option>
-          <option value="es">🇪🇸 Español</option>
-        </select>
-      </div>
+  <div class="suggestions">
+    <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
+      Εξήγησέ μου κάτι
+    </button>
+    <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
+      Βοήθησέ με
+    </button>
+    <button data-prompt="Μάθε μου κάτι καινούργιο">
+      Μάθε μου κάτι νέο
+    </button>
+  </div>
 
-      <div class="suggestions">
-        <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
-          Εξήγησέ μου κάτι
-        </button>
-        <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
-          Βοήθησέ με
-        </button>
-        <button data-prompt="Μάθε μου κάτι καινούργιο">
-          Μάθε μου κάτι νέο
-        </button>
-      </div>
+</section>
 
-    </section>
+<section class="chat" id="chat">
+  <div id="messages" aria-live="polite"></div>
 
-    <section class="chat" id="chat">
-      <div id="messages" aria-live="polite"></div>
+  <form id="composer">
+    <input
+      id="message"
+      type="text"
+      placeholder="Ρωτήστε την Κακουλού..."
+      autocomplete="off"
+      required
+    >
+    <button id="send" type="submit">Αποστολή</button>
+  </form>
 
-      <form id="composer">
-        <input
-          id="message"
-          type="text"
-          placeholder="Ρωτήστε την Κακουλού..."
-          autocomplete="off"
-          required
-        >
-        <button id="send" type="submit">Αποστολή</button>
-      </form>
+  <div id="status">Έτοιμη να σας βοηθήσω.</div>
+</section>
 
-      <div id="status">Έτοιμη να σας βοηθήσω.</div>
-    </section>
+<footer>
+  © 2026 KAKOULOU AI. All rights reserved.
+</footer>
 
-    <footer>
-      <p>© 2026 KAKOULOU AI. All rights reserved.</p>
-    </footer>
+</main>
 
-  </main>
-
-  <script type="module" src="/app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>
