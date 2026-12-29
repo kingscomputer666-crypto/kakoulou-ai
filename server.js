@@ -124,19 +124,41 @@ The visitor deserves a substantial answer, not a superficial summary.
 // GOOGLE AND BING SEARCH ENGINE ACCESS
 // =====================================
 
-app.get("/robots.txt", (req, res) => {
-  res.type("text/plain");
-  res.send(
-    `User-agent: *
+// Serve a fresh robots.txt response for search-engine crawlers.
+// Explicit crawler groups make the intended access rules unambiguous.
+
+const ROBOTS_TXT = `User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: *
 Allow: /
 
 Sitemap: ${SITE_URL}/sitemap.xml
-`
-  );
-});
+`;
+
+function sendRobotsTxt(req, res) {
+  res.status(200);
+
+  res.set({
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+    "X-Content-Type-Options": "nosniff"
+  });
+
+  return res.send(ROBOTS_TXT);
+}
+
+app.get("/robots.txt", sendRobotsTxt);
+app.head("/robots.txt", sendRobotsTxt);
 
 app.get("/sitemap.xml", (req, res) => {
   res.type("application/xml");
+
   res.send(
     `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -228,7 +250,6 @@ async function liveAvatarRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    // Keep the full upstream response in Render logs for diagnosis.
     console.error("LIVEAVATAR API FAILURE", JSON.stringify({
       endpoint,
       status: response.status,
@@ -240,6 +261,7 @@ async function liveAvatarRequest(endpoint, options = {}) {
       data.message || data.detail?.[0]?.msg || data.detail || data.error ||
       `LiveAvatar returned HTTP ${response.status}`
     );
+
     error.status = response.status;
     error.upstream = data;
     throw error;
@@ -290,6 +312,7 @@ app.post("/api/liveavatar/session", async (req, res) => {
     if (!sessionToken) {
       console.error("LiveAvatar token response missing session_token:",
         JSON.stringify(tokenResponse, null, 2));
+
       return res.status(502).json({
         error: "LiveAvatar did not return a session token. Check Render logs."
       });
@@ -308,12 +331,14 @@ app.post("/api/liveavatar/session", async (req, res) => {
     if (!sessionData.livekit_url || !sessionData.livekit_client_token) {
       console.error("LiveAvatar start response missing LiveKit credentials:",
         JSON.stringify(startResponse, null, 2));
+
       return res.status(502).json({
         error: "LiveAvatar started without returning the required LiveKit room credentials."
       });
     }
 
-    // Send only viewer credentials to the browser. Never expose API/session/agent tokens.
+    // Send only viewer credentials to the browser.
+    // Never expose API/session/agent tokens.
     return res.json({
       success: true,
       mode: "LITE",
@@ -323,10 +348,10 @@ app.post("/api/liveavatar/session", async (req, res) => {
       livekit_client_token: sessionData.livekit_client_token,
       ws_url: sessionData.ws_url || null
     });
+
   } catch (error) {
     console.error("LiveAvatar session error:", error.message);
 
-    // The full upstream response is already recorded in Render logs.
     return res.status(502).json({
       error: error.message || "Could not start LiveAvatar session.",
       upstreamStatus: error.status || null
@@ -347,6 +372,7 @@ function safeImageUrl(value) {
     }
 
     return url.href;
+
   } catch {
     return null;
   }
@@ -467,23 +493,35 @@ async function searchInternet(query) {
 async function extractUploadedDocument(file) {
   const ext = path.extname(file.originalname || "").toLowerCase();
   const mime = file.mimetype || "";
+
   if (ext === ".pdf" || mime === "application/pdf") {
     const parsed = await pdfParse(file.buffer);
     return String(parsed.text || "").slice(0, 50000);
   }
+
   if (ext === ".docx" || mime.includes("wordprocessingml")) {
     const parsed = await mammoth.extractRawText({ buffer: file.buffer });
     return String(parsed.value || "").slice(0, 50000);
   }
+
   if ([".txt", ".csv", ".md", ".json", ".rtf"].includes(ext) || mime.startsWith("text/")) {
     return file.buffer.toString("utf8").slice(0, 50000);
   }
+
   return "";
 }
 
 function imageMimeType(file) {
   const ext = path.extname(file.originalname || "").toLowerCase();
-  const allowed = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif" };
+
+  const allowed = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif"
+  };
+
   return allowed[ext] || file.mimetype;
 }
 
@@ -500,6 +538,7 @@ app.post("/api/chat", upload.array("files", 4), async (req, res) => {
     }
 
     let incoming = [];
+
     try {
       incoming = typeof req.body.messages === "string"
         ? JSON.parse(req.body.messages).slice(-20)
@@ -508,16 +547,25 @@ app.post("/api/chat", upload.array("files", 4), async (req, res) => {
           : req.body.message
             ? [{ role: "user", content: req.body.message }]
             : [];
+
     } catch (_) {
-      return res.status(400).json({ error: "Invalid chat message format." });
+      return res.status(400).json({
+        error: "Invalid chat message format."
+      });
     }
 
     const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+
     if (!incoming.length && uploadedFiles.length === 0) {
-      return res.status(400).json({ error: "Please enter a message or attach a file." });
+      return res.status(400).json({
+        error: "Please enter a message or attach a file."
+      });
     }
+
     if (uploadedFiles.length > 4) {
-      return res.status(400).json({ error: "You can attach up to 4 files per message." });
+      return res.status(400).json({
+        error: "You can attach up to 4 files per message."
+      });
     }
 
     const requestedLanguage = String(req.body.language || "el");
@@ -531,31 +579,51 @@ app.post("/api/chat", upload.array("files", 4), async (req, res) => {
       .find(message => message.role !== "assistant");
 
     if (!lastUserMessage && uploadedFiles.length) {
-      lastUserMessage = { role: "user", content: "Please examine the attached files." };
+      lastUserMessage = {
+        role: "user",
+        content: "Please examine the attached files."
+      };
+
       incoming.push(lastUserMessage);
     }
+
     const userQuestion = String(lastUserMessage?.content || "");
 
     const imageParts = [];
     const documentParts = [];
     const attachmentNames = [];
+
     for (const file of uploadedFiles) {
       attachmentNames.push(file.originalname);
+
       if ((file.mimetype || "").startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(file.originalname)) {
         const mime = imageMimeType(file);
+
         if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime)) {
-          return res.status(400).json({ error: `Unsupported image format: ${file.originalname}` });
+          return res.status(400).json({
+            error: `Unsupported image format: ${file.originalname}`
+          });
         }
+
         imageParts.push({
           type: "image_url",
-          image_url: { url: `data:${mime};base64,${file.buffer.toString("base64")}` }
+          image_url: {
+            url: `data:${mime};base64,${file.buffer.toString("base64")}`
+          }
         });
+
       } else {
         const extracted = await extractUploadedDocument(file);
+
         if (!extracted.trim()) {
-          documentParts.push(`FILE: ${file.originalname}\nNo readable text was extracted. It may be scanned or image-only. Please tell the user that OCR is not available for this document.`);
+          documentParts.push(
+            `FILE: ${file.originalname}\nNo readable text was extracted. It may be scanned or image-only. Please tell the user that OCR is not available for this document.`
+          );
+
         } else {
-          documentParts.push(`FILE: ${file.originalname}\nEXTRACTED TEXT:\n${extracted}`);
+          documentParts.push(
+            `FILE: ${file.originalname}\nEXTRACTED TEXT:\n${extracted}`
+          );
         }
       }
     }
@@ -572,6 +640,7 @@ app.post("/api/chat", upload.array("files", 4), async (req, res) => {
       try {
         searchData = await searchInternet(userQuestion);
         searchStatus = "completed";
+
       } catch (error) {
         console.error("Tavily error:", error);
         searchStatus = "failed";
@@ -616,11 +685,17 @@ Keep proper names, original titles and website addresses accurate.
 
     if (lastUserMessage && (imageParts.length || documentParts.length)) {
       const targetIndex = chatMessages.length - 1;
+
       const textContent = [
         String(lastUserMessage.content || ""),
-        documentParts.length ? "\n\nATTACHED DOCUMENTS:\n" + documentParts.join("\n\n---\n\n") : "",
-        attachmentNames.length ? "\n\nATTACHED FILE NAMES: " + attachmentNames.join(", ") : ""
+        documentParts.length
+          ? "\n\nATTACHED DOCUMENTS:\n" + documentParts.join("\n\n---\n\n")
+          : "",
+        attachmentNames.length
+          ? "\n\nATTACHED FILE NAMES: " + attachmentNames.join(", ")
+          : ""
       ].join("");
+
       chatMessages[targetIndex].content = imageParts.length
         ? [{ type: "text", text: textContent }, ...imageParts]
         : textContent;
@@ -771,7 +846,10 @@ app.post("/api/voice", async (req, res) => {
   }
 });
 
-// Friendly errors from multipart uploads (size/type/count limits).
+// =====================================
+// FRIENDLY UPLOAD ERRORS
+// =====================================
+
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     const message = error.code === "LIMIT_FILE_SIZE"
@@ -779,11 +857,18 @@ app.use((error, req, res, next) => {
       : error.code === "LIMIT_FILE_COUNT"
         ? "You can attach up to 4 files per message."
         : error.message;
-    return res.status(400).json({ error: message });
+
+    return res.status(400).json({
+      error: message
+    });
   }
+
   if (error && /Unsupported file type/.test(error.message || "")) {
-    return res.status(400).json({ error: error.message });
+    return res.status(400).json({
+      error: error.message
+    });
   }
+
   next(error);
 });
 
@@ -797,12 +882,16 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Kakoulou AI server started on port " + PORT);
   console.log("Engine: Groq");
   console.log("Model: " + MODEL);
+
   console.log("Internet search: " +
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
+
   console.log("Image search: " +
     (TAVILY_API_KEY ? "Enabled" : "Not configured"));
+
   console.log("ElevenLabs voice: " +
     (ELEVENLABS_API_KEY ? "Configured" : "Not configured"));
+
   console.log("Avatar: Flexatar V2 (local browser rendering)");
   console.log("Google crawling: Enabled");
   console.log("Sitemap: " + SITE_URL + "/sitemap.xml");
