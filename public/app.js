@@ -1,671 +1,764 @@
 
-"use strict";
+(() => {
+  "use strict";
 
-/* =========================================
-   NICOLA TESLA AI - FRONTEND APPLICATION
-   Chat, language selection, voice and avatar
-========================================= */
+  const $ = (selector) => document.querySelector(selector);
 
-const form = document.querySelector("#composer");
-const input = document.querySelector("#message");
-const messages = document.querySelector("#messages");
-const statusEl = document.querySelector("#status");
-const welcome = document.querySelector("#welcome");
-const send = document.querySelector("#send");
-const portrait = document.querySelector("#kakoulouPortrait");
-const languageSelect = document.querySelector("#languageSelect");
-const welcomeButton = document.querySelector("#speakWelcome");
+  const chat = $("#chat");
+  const messages = $("#messages");
+  const form = $("#composer");
+  const input = $("#message");
+  const send = $("#send");
+  const status = $("#status");
+  const language = $("#languageSelect");
+  const welcome = $("#welcome");
+  const portrait = $("#kakoulouPortrait");
+  const avatarCanvas = $("#kakoulouFlexatarCanvas");
+  const avatarStatus = $("#kakoulouFlexatarStatus");
 
-const AVATAR_URL = "/assets/nicola-tesla-avatar.png";
+  const API_BASE = String(
+    window.NICOLA_TESLA_API_BASE || ""
+  ).replace(/\/$/, "");
 
-let history = [];
-let currentAudio = null;
-let currentAudioUrl = null;
-let requestInProgress = false;
+  const HISTORY_KEY = "nicolaTeslaAI.history.v3";
 
-const translations = {
-  el: {
-    thinking: "Ο NICOLA TESLA AI σκέφτεται…",
-    ready: "Έτοιμος να σας βοηθήσω.",
-    listen: "🔊 Ακούστε",
-    placeholder: "Γράψτε την ερώτησή σας…",
-    error: "Δεν μπορώ να συνδεθώ με την υπηρεσία AI.",
-    welcome: "Ο NICOLA TESLA AI σας καλωσορίζει! Πώς μπορώ να σας βοηθήσω;",
-    speaking: "Ο NICOLA TESLA AI μιλάει…",
-    send: "Αποστολή"
-  },
-  en: {
-    thinking: "NICOLA TESLA AI is thinking…",
-    ready: "Ready to help you.",
-    listen: "🔊 Listen",
-    placeholder: "Ask NICOLA TESLA AI...",
-    error: "I can't connect to the AI service.",
-    welcome: "NICOLA TESLA AI welcomes you! How can I help you?",
-    speaking: "NICOLA TESLA AI is speaking…",
-    send: "Send"
-  },
-  zh: {
-    thinking: "NICOLA TESLA AI 正在思考…",
-    ready: "准备为您提供帮助。",
-    listen: "🔊 收听",
-    placeholder: "请输入您的问题…",
-    error: "无法连接到人工智能服务。",
-    welcome: "NICOLA TESLA AI 欢迎您！我能为您做些什么？",
-    speaking: "NICOLA TESLA AI 正在说话…",
-    send: "发送"
-  },
-  ru: {
-    thinking: "NICOLA TESLA AI думает…",
-    ready: "Готов помочь вам.",
-    listen: "🔊 Слушать",
-    placeholder: "Введите ваш вопрос…",
-    error: "Не удаётся подключиться к ИИ.",
-    welcome: "NICOLA TESLA AI приветствует вас! Чем я могу помочь?",
-    speaking: "NICOLA TESLA AI говорит…",
-    send: "Отправить"
-  },
-  uk: {
-    thinking: "NICOLA TESLA AI думає…",
-    ready: "Готовий допомогти вам.",
-    listen: "🔊 Слухати",
-    placeholder: "Введіть своє запитання…",
-    error: "Не вдалося підключитися до ШІ.",
-    welcome: "NICOLA TESLA AI вітає вас! Чим я можу допомогти?",
-    speaking: "NICOLA TESLA AI говорить…",
-    send: "Надіслати"
-  },
-  it: {
-    thinking: "NICOLA TESLA AI sta pensando…",
-    ready: "Pronto ad aiutarti.",
-    listen: "🔊 Ascolta",
-    placeholder: "Scrivi la tua domanda…",
-    error: "Impossibile connettersi al servizio AI.",
-    welcome: "NICOLA TESLA AI ti dà il benvenuto! Come posso aiutarti?",
-    speaking: "NICOLA TESLA AI sta parlando…",
-    send: "Invia"
-  },
-  es: {
-    thinking: "NICOLA TESLA AI está pensando…",
-    ready: "Listo para ayudarte.",
-    listen: "🔊 Escuchar",
-    placeholder: "Escribe tu pregunta…",
-    error: "No se puede conectar al servicio de IA.",
-    welcome: "¡NICOLA TESLA AI te da la bienvenida! ¿Cómo puedo ayudarte?",
-    speaking: "NICOLA TESLA AI está hablando…",
-    send: "Enviar"
-  },
-  fr: {
-    thinking: "NICOLA TESLA AI réfléchit…",
-    ready: "Prêt à vous aider.",
-    listen: "🔊 Écouter",
-    placeholder: "Écrivez votre question…",
-    error: "Impossible de se connecter au service IA.",
-    welcome: "NICOLA TESLA AI vous souhaite la bienvenue ! Comment puis-je vous aider ?",
-    speaking: "NICOLA TESLA AI parle…",
-    send: "Envoyer"
-  },
-  de: {
-    thinking: "NICOLA TESLA AI denkt nach…",
-    ready: "Bereit, Ihnen zu helfen.",
-    listen: "🔊 Anhören",
-    placeholder: "Schreiben Sie Ihre Frage…",
-    error: "Verbindung zum KI-Dienst nicht möglich.",
-    welcome: "NICOLA TESLA AI begrüßt Sie! Wie kann ich Ihnen helfen?",
-    speaking: "NICOLA TESLA AI spricht…",
-    send: "Senden"
-  },
-  pt: {
-    thinking: "NICOLA TESLA AI está a pensar…",
-    ready: "Pronto para ajudar.",
-    listen: "🔊 Ouvir",
-    placeholder: "Escreva a sua pergunta…",
-    error: "Não foi possível ligar ao serviço de IA.",
-    welcome: "NICOLA TESLA AI dá-lhe as boas-vindas! Como posso ajudar?",
-    speaking: "NICOLA TESLA AI está a falar…",
-    send: "Enviar"
-  },
-  ar: {
-    thinking: "يفكر NICOLA TESLA AI…",
-    ready: "مستعد لمساعدتك.",
-    listen: "🔊 استمع",
-    placeholder: "اكتب سؤالك…",
-    error: "تعذر الاتصال بخدمة الذكاء الاصطناعي.",
-    welcome: "يرحب بك NICOLA TESLA AI! كيف يمكنني مساعدتك؟",
-    speaking: "يتحدث NICOLA TESLA AI…",
-    send: "إرسال"
-  }
-};
-
-/* =========================================
-   LANGUAGE
-========================================= */
-
-function getLanguage() {
-  return languageSelect?.value || "en";
-}
-
-function getText(key) {
-  const language = getLanguage();
-  return translations[language]?.[key] ||
-    translations.en[key] ||
-    key;
-}
-
-function updateLanguageInterface() {
-  input.placeholder = getText("placeholder");
-  send.textContent = getText("send");
-  statusEl.textContent = getText("ready");
-
-  document.querySelectorAll(".speaker-button").forEach(button => {
-    button.textContent = getText("listen");
-  });
-}
-
-languageSelect.addEventListener("change", updateLanguageInterface);
-
-/* =========================================
-   SAFE TEXT AND MARKDOWN RENDERING
-========================================= */
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
-}
-
-function safeLink(url) {
-  try {
-    const parsed = new URL(url, window.location.origin);
-
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.href;
+  const translations = {
+    en: {
+      ready: "Ready when you are.",
+      thinking: "Nicola Tesla AI is thinking…",
+      error: "I couldn't complete that request.",
+      placeholder: "Ask Nicola Tesla AI anything…",
+      send: "Send",
+      listen: "🔊 Listen",
+      stop: "■ Stop speaking",
+      mic: "🎙️ Speak",
+      micStop: "⏹ Stop listening",
+      listening: "Listening… speak now.",
+      notSupported: "Voice recognition is not supported in this browser.",
+      welcome: "Hello. I am Nicola Tesla AI. Welcome. How can I help you today?",
+      avatarReady: "Tesla is ready.",
+      speaking: "Tesla is speaking…"
+    },
+    el: {
+      ready: "Έτοιμος να βοηθήσω.",
+      thinking: "Ο Nicola Tesla AI σκέφτεται…",
+      error: "Δεν ολοκληρώθηκε το αίτημα.",
+      placeholder: "Ρωτήστε τον Nicola Tesla AI…",
+      send: "Αποστολή",
+      listen: "🔊 Ακρόαση",
+      stop: "■ Διακοπή ομιλίας",
+      mic: "🎙️ Μιλήστε",
+      micStop: "⏹ Διακοπή ακρόασης",
+      listening: "Ακούω… μιλήστε τώρα.",
+      notSupported: "Η αναγνώριση φωνής δεν υποστηρίζεται σε αυτόν τον browser.",
+      welcome: "Γεια σας. Είμαι ο Nicola Tesla AI. Καλώς ήρθατε. Πώς μπορώ να σας βοηθήσω;",
+      avatarReady: "Ο Tesla είναι έτοιμος.",
+      speaking: "Ο Tesla μιλάει…"
     }
-  } catch (_) {}
+  };
 
-  return null;
-}
+  const t = (key) =>
+    (translations[language?.value] || translations.en)[key];
 
-function renderMarkdown(value) {
-  const lines = String(value || "").split("\n");
-  let html = "";
-  let inCode = false;
-  let code = [];
-  let inList = false;
+  const api = (path) => `${API_BASE}${path}`;
 
-  function closeList() {
-    if (inList) {
-      html += "</ul>";
-      inList = false;
-    }
+  let history = [];
+  let speaking = false;
+  let recognition = null;
+  let listening = false;
+  let currentAudio = null;
+  let selectedVoice = null;
+  let lightningTimer = null;
+
+  // ------------------------------------
+  // SAFE TEXT FORMATTING
+  // ------------------------------------
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
   }
 
-  for (const originalLine of lines) {
-    const line = originalLine;
+  function renderMarkdown(value) {
+    let output = escapeHtml(value);
 
-    if (line.trim().startsWith("```")) {
-      closeList();
+    output = output.replace(
+      /^### (.+)$/gm,
+      "<h3>$1</h3>"
+    );
 
-      if (!inCode) {
-        inCode = true;
-        code = [];
-      } else {
-        html += "<pre><code>" +
-          escapeHTML(code.join("\n")) +
-          "</code></pre>";
-        inCode = false;
-      }
-      continue;
-    }
+    output = output.replace(
+      /^## (.+)$/gm,
+      "<h2>$1</h2>"
+    );
 
-    if (inCode) {
-      code.push(line);
-      continue;
-    }
+    output = output.replace(
+      /^# (.+)$/gm,
+      "<h2>$1</h2>"
+    );
 
-    if (!line.trim()) {
-      closeList();
-      continue;
-    }
+    output = output.replace(
+      /\*\*(.+?)\*\*/g,
+      "<strong>$1</strong>"
+    );
 
-    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    output = output.replace(
+      /\*(.+?)\*/g,
+      "<em>$1</em>"
+    );
 
-    if (heading) {
-      closeList();
-      const level = heading[1].length;
-      html += `<h${level}>${escapeHTML(heading[2])}</h${level}>`;
-      continue;
-    }
+    output = output.replace(
+      /`([^`]+)`/g,
+      "<code>$1</code>"
+    );
 
-    if (/^\s*[-*]\s+/.test(line)) {
-      if (!inList) {
-        html += "<ul>";
-        inList = true;
-      }
+    output = output.replace(
+      /\n/g,
+      "<br>"
+    );
 
-      html += `<li>${formatInline(line.replace(/^\s*[-*]\s+/, ""))}</li>`;
-      continue;
-    }
-
-    closeList();
-
-    if (/^\s*---+\s*$/.test(line)) {
-      html += "<hr>";
-      continue;
-    }
-
-    html += `<p>${formatInline(line)}</p>`;
+    return output;
   }
 
-  closeList();
+  // ------------------------------------
+  // CHAT HISTORY
+  // ------------------------------------
 
-  if (inCode) {
-    html += "<pre><code>" + escapeHTML(code.join("\n")) + "</code></pre>";
-  }
-
-  return html;
-}
-
-function formatInline(value) {
-  let safe = escapeHTML(value);
-
-  safe = safe.replace(
-    /\*\*(.+?)\*\*/g,
-    "<strong>$1</strong>"
-  );
-
-  safe = safe.replace(
-    /\*(.+?)\*/g,
-    "<em>$1</em>"
-  );
-
-  safe = safe.replace(
-    /`(.+?)`/g,
-    "<code>$1</code>"
-  );
-
-  safe = safe.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    match => {
-      const url = safeLink(match);
-      if (!url) return match;
-
-      return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${match}</a>`;
-    }
-  );
-
-  return safe;
-}
-
-/* =========================================
-   CHAT MESSAGE DISPLAY
-========================================= */
-
-function scrollToBottom() {
-  messages.scrollTop = messages.scrollHeight;
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: "smooth"
-  });
-}
-
-function addBubble(role, text) {
-  const bubble = document.createElement("div");
-  bubble.className = `bubble ${role}`;
-
-  if (role === "assistant") {
-    const avatar = document.createElement("img");
-    avatar.src = AVATAR_URL;
-    avatar.alt = "NICOLA TESLA AI";
-    avatar.className = "chat-avatar";
-    avatar.onerror = () => avatar.remove();
-
-    const answer = document.createElement("div");
-    answer.className = "tesla-answer";
-    answer.innerHTML = renderMarkdown(text);
-
-    bubble.appendChild(avatar);
-    bubble.appendChild(answer);
-  } else {
-    bubble.textContent = text;
-  }
-
-  messages.appendChild(bubble);
-  scrollToBottom();
-
-  return bubble;
-}
-
-function setAssistantAnswer(bubble, text) {
-  const answer = bubble.querySelector(".tesla-answer");
-
-  if (answer) {
-    answer.innerHTML = renderMarkdown(text);
-  }
-}
-
-/* =========================================
-   IMAGE RESULTS
-========================================= */
-
-function addImageGallery(element, images) {
-  if (!Array.isArray(images) || images.length === 0) return;
-
-  const gallery = document.createElement("div");
-  gallery.className = "tesla-image-gallery";
-
-  images.slice(0, 8).forEach(item => {
-    const rawUrl = typeof item === "string" ? item : item?.url;
-    const url = safeLink(rawUrl);
-
-    if (!url) return;
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-
-    const image = document.createElement("img");
-    image.src = url;
-    image.alt = item?.title || "Search result image";
-    image.loading = "lazy";
-
-    link.appendChild(image);
-    gallery.appendChild(link);
-  });
-
-  if (gallery.children.length) {
-    const answer = element.querySelector(".tesla-answer");
-
-    if (answer) {
-      element.insertBefore(gallery, answer);
-    } else {
-      element.appendChild(gallery);
-    }
-  }
-}
-
-/* =========================================
-   SOURCES
-========================================= */
-
-function addSources(element, sources) {
-  if (!Array.isArray(sources) || sources.length === 0) return;
-
-  const container = document.createElement("div");
-  container.className = "tesla-sources";
-
-  const heading = document.createElement("strong");
-  heading.textContent = "Sources and references";
-  container.appendChild(heading);
-
-  sources.slice(0, 12).forEach(source => {
-    if (!source || !source.url) return;
-
-    const url = safeLink(source.url);
-    if (!url) return;
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-
-    const title = document.createElement("span");
-    title.textContent = source.title || url;
-
-    const domain = document.createElement("small");
-
+  function saveHistory() {
     try {
-      domain.textContent = new URL(url).hostname;
-    } catch (_) {
-      domain.textContent = "";
+      localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(history.slice(-30))
+      );
+    } catch (error) {
+      console.warn("History could not be saved.", error);
+    }
+  }
+
+  function addBubble(role, content) {
+    const bubble = document.createElement("article");
+
+    bubble.className = `bubble ${role}`;
+
+    if (role === "assistant") {
+      bubble.innerHTML = renderMarkdown(content);
+    } else {
+      bubble.textContent = content;
     }
 
-    link.appendChild(title);
-    link.appendChild(domain);
-    container.appendChild(link);
-  });
+    messages.appendChild(bubble);
+    chat.scrollTop = chat.scrollHeight;
 
-  if (container.children.length > 1) {
-    element.appendChild(container);
-  }
-}
-
-/* =========================================
-   VOICE
-========================================= */
-
-function stopVoice() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.onplay = null;
-    currentAudio.onended = null;
-    currentAudio.onerror = null;
-    currentAudio = null;
+    return bubble;
   }
 
-  if (currentAudioUrl) {
-    URL.revokeObjectURL(currentAudioUrl);
-    currentAudioUrl = null;
-  }
+  function addSpeakButton(bubble, answer) {
+    const button = document.createElement("button");
 
-  if (portrait) {
-    portrait.classList.remove("is-speaking");
-  }
-}
+    button.type = "button";
+    button.className = "speaker-button";
+    button.textContent = t("listen");
 
-async function speakText(text) {
-  try {
-    stopVoice();
-
-    const response = await fetch("/api/voice", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        text: String(text).slice(0, 5000),
-        language: getLanguage()
-      })
+    button.addEventListener("click", () => {
+      speak(answer);
     });
 
-    if (!response.ok) {
-      let message = "Voice generation failed.";
+    bubble.appendChild(button);
+  }
+
+  // ------------------------------------
+  // TESLA LIGHTNING EFFECT
+  // ------------------------------------
+
+  function createLightningLayer() {
+    if (!portrait) return;
+
+    let layer = document.querySelector("#teslaLightning");
+
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = "teslaLightning";
+
+      Object.assign(layer.style, {
+        position: "absolute",
+        inset: "0",
+        overflow: "hidden",
+        pointerEvents: "none",
+        borderRadius: "inherit",
+        zIndex: "2",
+        opacity: "0",
+        transition: "opacity .25s ease"
+      });
+
+      portrait.style.position = "relative";
+      portrait.style.overflow = "hidden";
+
+      portrait.appendChild(layer);
+    }
+
+    const style = document.createElement("style");
+
+    style.textContent = `
+      #teslaLightning .electric-flash {
+        position: absolute;
+        width: 3px;
+        height: 100%;
+        top: 0;
+        left: var(--x);
+        opacity: 0;
+        background: linear-gradient(
+          to bottom,
+          transparent,
+          #8afaff,
+          #ffffff,
+          #8a65ff,
+          transparent
+        );
+        box-shadow:
+          0 0 9px #35dfff,
+          0 0 20px #657aff,
+          0 0 35px #a855ff;
+        transform: rotate(var(--angle));
+        animation: teslaElectric .7s ease-out infinite;
+        animation-delay: var(--delay);
+      }
+
+      @keyframes teslaElectric {
+        0%, 65%, 100% {
+          opacity: 0;
+        }
+        68% {
+          opacity: 1;
+        }
+        72% {
+          opacity: .15;
+        }
+        76% {
+          opacity: .9;
+        }
+        82% {
+          opacity: 0;
+        }
+      }
+
+      #kakoulouPortrait.is-speaking {
+        box-shadow:
+          0 0 18px #25dfff,
+          0 0 35px #4e70ff,
+          0 0 55px #934dff;
+        animation: teslaFramePulse 1.3s ease-in-out infinite;
+      }
+
+      @keyframes teslaFramePulse {
+        0%, 100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.2);
+        }
+      }
+
+      #teslaLightning .electric-glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse at 50% 30%,
+            #1c9fff22,
+            transparent 65%
+          );
+        animation: teslaGlow .8s infinite alternate;
+      }
+
+      @keyframes teslaGlow {
+        from { opacity: .25; }
+        to { opacity: .95; }
+      }
+    `;
+
+    document.head.appendChild(style);
+
+    layer.innerHTML = `
+      <div class="electric-glow"></div>
+      <span class="electric-flash"
+        style="--x:12%;--angle:8deg;--delay:0s"></span>
+      <span class="electric-flash"
+        style="--x:28%;--angle:-12deg;--delay:.2s"></span>
+      <span class="electric-flash"
+        style="--x:50%;--angle:7deg;--delay:.35s"></span>
+      <span class="electric-flash"
+        style="--x:72%;--angle:-9deg;--delay:.1s"></span>
+      <span class="electric-flash"
+        style="--x:88%;--angle:13deg;--delay:.4s"></span>
+    `;
+
+    return layer;
+  }
+
+  const lightningLayer = createLightningLayer();
+
+  function setTeslaSpeaking(active) {
+    if (portrait) {
+      portrait.classList.toggle("is-speaking", active);
+    }
+
+    if (lightningLayer) {
+      lightningLayer.style.opacity = active ? "1" : "0";
+    }
+
+    if (avatarStatus) {
+      avatarStatus.textContent = active
+        ? t("speaking")
+        : t("avatarReady");
+    }
+  }
+
+  // ------------------------------------
+  // VOICE OUTPUT
+  // ------------------------------------
+
+  function stopSpeaking() {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.src = "";
+      currentAudio = null;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    speaking = false;
+    setTeslaSpeaking(false);
+    status.textContent = t("ready");
+  }
+
+  function browserSpeak(value) {
+    return new Promise((resolve, reject) => {
+      if (!("speechSynthesis" in window)) {
+        reject(new Error("Speech is unavailable."));
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(
+        String(value).slice(0, 4000)
+      );
+
+      utterance.lang =
+        language.value === "el" ? "el-GR" : "en-GB";
+
+      utterance.rate = 0.94;
+      utterance.pitch = 0.92;
+
+      const voices = window.speechSynthesis.getVoices();
+
+      const voice = voices.find((item) =>
+        item.lang.toLowerCase().startsWith(
+          language.value === "el" ? "el" : "en"
+        )
+      );
+
+      if (voice) utterance.voice = voice;
+
+      utterance.onend = resolve;
+      utterance.onerror = reject;
+
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  async function speak(value) {
+    const answer = String(value || "").trim();
+
+    if (!answer) return;
+
+    stopSpeaking();
+
+    speaking = true;
+    setTeslaSpeaking(true);
+    status.textContent = t("speaking");
+
+    try {
+      // Use the protected server-side ElevenLabs API.
+      const response = await fetch(api("/api/voice"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          text: answer.slice(0, 4500),
+          language: language.value
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("ElevenLabs unavailable");
+      }
+
+      const audioBlob = await response.blob();
+
+      if (!audioBlob.size) {
+        throw new Error("Empty audio response");
+      }
+
+      currentAudio = new Audio(
+        URL.createObjectURL(audioBlob)
+      );
+
+      currentAudio.onended = () => {
+        if (currentAudio) {
+          URL.revokeObjectURL(currentAudio.src);
+        }
+
+        currentAudio = null;
+        speaking = false;
+        setTeslaSpeaking(false);
+        status.textContent = t("ready");
+      };
+
+      currentAudio.onerror = async () => {
+        currentAudio = null;
+
+        try {
+          await browserSpeak(answer);
+        } catch (error) {
+          console.error(error);
+        }
+
+        speaking = false;
+        setTeslaSpeaking(false);
+        status.textContent = t("ready");
+      };
+
+      await currentAudio.play();
+
+    } catch (error) {
+      console.warn("Using browser speech fallback:", error);
 
       try {
-        const data = await response.json();
-        message = data.error || message;
-      } catch (_) {}
+        await browserSpeak(answer);
+      } catch (speechError) {
+        console.error("Speech error:", speechError);
+        status.textContent = "Voice could not be played.";
+      }
 
-      throw new Error(message);
+      speaking = false;
+      setTeslaSpeaking(false);
+      status.textContent = t("ready");
     }
-
-    const audioBlob = await response.blob();
-
-    currentAudioUrl = URL.createObjectURL(audioBlob);
-    currentAudio = new Audio(currentAudioUrl);
-    currentAudio.preload = "auto";
-
-    currentAudio.onplay = () => {
-      portrait?.classList.add("is-speaking");
-      statusEl.textContent = getText("speaking");
-    };
-
-    currentAudio.onended = () => {
-      stopVoice();
-      statusEl.textContent = getText("ready");
-    };
-
-    currentAudio.onerror = () => {
-      stopVoice();
-      statusEl.textContent = "Voice playback failed.";
-    };
-
-    await currentAudio.play();
-
-  } catch (error) {
-    stopVoice();
-    console.error("Voice error:", error);
-    statusEl.textContent = error.message;
   }
-}
 
-function addSpeakerButton(element, text) {
-  const button = document.createElement("button");
+  // ------------------------------------
+  // MICROPHONE / VOICE RECOGNITION
+  // ------------------------------------
 
-  button.type = "button";
-  button.textContent = getText("listen");
-  button.className = "speaker-button";
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
-  button.addEventListener("click", () => {
-    speakText(text);
-  });
+  function setupMicrophone() {
+    if (!form || !input) return;
 
-  element.appendChild(button);
-}
+    const microphone = document.createElement("button");
 
-/* =========================================
-   WELCOME VOICE
-========================================= */
+    microphone.type = "button";
+    microphone.id = "teslaMicrophone";
+    microphone.textContent = t("mic");
 
-welcomeButton.addEventListener("click", () => {
-  speakText(getText("welcome"));
-});
-
-/* =========================================
-   CHAT REQUEST
-========================================= */
-
-async function submit(text = input.value) {
-  text = String(text || "").trim();
-
-  if (!text || requestInProgress) return;
-
-  stopVoice();
-
-  welcome.hidden = true;
-  input.value = "";
-
-  history.push({
-    role: "user",
-    content: text
-  });
-
-  addBubble("user", text);
-
-  requestInProgress = true;
-  send.disabled = true;
-  statusEl.textContent = getText("thinking");
-
-  const pending = addBubble("assistant", getText("thinking"));
-
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: history,
-        language: getLanguage()
-      })
+    Object.assign(microphone.style, {
+      padding: "13px 17px",
+      border: "1px solid #40cfc6",
+      borderRadius: "18px",
+      background: "#103750",
+      color: "white",
+      marginTop: "10px",
+      marginRight: "8px"
     });
 
-    let data;
+    form.insertAdjacentElement("afterend", microphone);
 
-    try {
-      data = await response.json();
-    } catch (_) {
-      throw new Error("The AI server returned an invalid response.");
+    if (!SpeechRecognition) {
+      microphone.addEventListener("click", () => {
+        status.textContent = t("notSupported");
+      });
+      return;
     }
 
-    if (!response.ok) {
-      throw new Error(data.error || "AI service unavailable.");
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    function updateRecognitionLanguage() {
+      recognition.lang =
+        language.value === "el" ? "el-GR" : "en-GB";
     }
 
-    if (!data.reply || typeof data.reply !== "string") {
-      throw new Error("The AI returned an empty answer.");
+    updateRecognitionLanguage();
+
+    recognition.onstart = () => {
+      listening = true;
+      microphone.textContent = t("micStop");
+      status.textContent = t("listening");
+    };
+
+    recognition.onresult = (event) => {
+      const spokenText =
+        event.results[0][0].transcript.trim();
+
+      input.value = spokenText;
+
+      if (spokenText) {
+        submit(spokenText, true);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      console.warn("Microphone error:", event.error);
+
+      status.textContent =
+        event.error === "not-allowed"
+          ? "Please allow microphone access in Chrome."
+          : "Microphone problem. Please try again.";
+    };
+
+    recognition.onend = () => {
+      listening = false;
+      microphone.textContent = t("mic");
+    };
+
+    microphone.addEventListener("click", () => {
+      if (listening) {
+        recognition.stop();
+        return;
+      }
+
+      stopSpeaking();
+      updateRecognitionLanguage();
+
+      try {
+        recognition.start();
+      } catch (error) {
+        console.warn(error);
+      }
+    });
+  }
+
+  // ------------------------------------
+  // AI REQUEST
+  // ------------------------------------
+
+  async function submit(prefill, fromMicrophone = false) {
+    const question = String(
+      prefill ?? input.value
+    ).trim();
+
+    if (!question || send.disabled) return;
+
+    stopSpeaking();
+
+    if (welcome) {
+      welcome.style.display = "none";
     }
 
-    setAssistantAnswer(pending, data.reply);
-
-    addImageGallery(pending, data.images);
-    addSources(pending, data.sources);
-    addSpeakerButton(pending, data.reply);
+    input.value = "";
 
     history.push({
-      role: "assistant",
-      content: data.reply
+      role: "user",
+      content: question
     });
 
-    statusEl.textContent = getText("ready");
+    addBubble("user", question);
 
-  } catch (error) {
-    console.error("Chat error:", error);
+    send.disabled = true;
+    status.textContent = t("thinking");
 
-    pending.textContent =
-      getText("error") + "\n\n" + error.message;
+    const pending = addBubble(
+      "assistant",
+      t("thinking")
+    );
 
-    statusEl.textContent = "Connection needed.";
+    try {
+      const payload = new FormData();
 
-    // Remove the failed user request from conversational history.
-    history.pop();
+      payload.append(
+        "messages",
+        JSON.stringify(history.slice(-16))
+      );
 
-  } finally {
-    requestInProgress = false;
-    send.disabled = false;
-    input.focus();
-    scrollToBottom();
+      payload.append(
+        "language",
+        language.value
+      );
+
+      payload.append(
+        "webSearch",
+        "false"
+      );
+
+      const response = await fetch(
+        api("/api/chat"),
+        {
+          method: "POST",
+          body: payload
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || `Request failed (${response.status})`
+        );
+      }
+
+      const answer = String(
+        data.reply || data.message || data.answer || ""
+      ).trim();
+
+      if (!answer) {
+        throw new Error("The AI returned an empty answer.");
+      }
+
+      pending.innerHTML = renderMarkdown(answer);
+
+      addSpeakButton(pending, answer);
+
+      history.push({
+        role: "assistant",
+        content: answer
+      });
+
+      saveHistory();
+
+      status.textContent = t("ready");
+
+      // Automatically speak every answer.
+      // A microphone question receives a spoken response too.
+      speak(answer);
+
+    } catch (error) {
+      console.error("AI request failed:", error);
+
+      pending.textContent =
+        `${t("error")} ${error.message}`;
+
+      status.textContent = "Connection problem.";
+
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
   }
-}
 
-/* =========================================
-   EVENT LISTENERS
-========================================= */
+  // ------------------------------------
+  // WELCOME SPEECH
+  // ------------------------------------
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  submit();
-});
-
-document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    submit(button.dataset.prompt);
+  $("#speakWelcome")?.addEventListener("click", () => {
+    speak(t("welcome"));
   });
-});
 
-input.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
+  // ------------------------------------
+  // LANGUAGE
+  // ------------------------------------
+
+  language?.addEventListener("change", () => {
+    input.placeholder = t("placeholder");
+    send.textContent = t("send");
+
+    const microphone = $("#teslaMicrophone");
+
+    if (microphone) {
+      microphone.textContent = listening
+        ? t("micStop")
+        : t("mic");
+    }
+
+    if (recognition) {
+      recognition.lang =
+        language.value === "el" ? "el-GR" : "en-GB";
+    }
+
+    status.textContent = t("ready");
+  });
+
+  // ------------------------------------
+  // SUGGESTED QUESTIONS
+  // ------------------------------------
+
+  document.querySelectorAll("[data-prompt]").forEach(
+    (button) => {
+      button.addEventListener("click", () => {
+        submit(button.dataset.prompt);
+      });
+    }
+  );
+
+  // ------------------------------------
+  // FORM EVENTS
+  // ------------------------------------
+
+  form?.addEventListener("submit", (event) => {
     event.preventDefault();
-    form.requestSubmit();
+    submit();
+  });
+
+  // ------------------------------------
+  // RESTORE CHAT HISTORY
+  // ------------------------------------
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      history = saved.slice(-30);
+
+      history.forEach((item) => {
+        addBubble(
+          item.role === "assistant" ? "assistant" : "user",
+          item.content
+        );
+      });
+
+      if (history.length && welcome) {
+        welcome.style.display = "none";
+      }
+    }
+  } catch (error) {
+    console.warn("Could not restore chat history.", error);
   }
-});
 
-/* =========================================
-   INITIALISE
-========================================= */
+  // ------------------------------------
+  // INITIALISE
+  // ------------------------------------
 
-function initialiseTeslaAI() {
-  updateLanguageInterface();
+  setupMicrophone();
 
-  const avatar = document.querySelector("#teslaAvatar");
-
-  if (avatar) {
-    avatar.addEventListener("error", () => {
-      console.error("Tesla avatar image could not be loaded:", AVATAR_URL);
-      statusEl.textContent =
-        "Avatar image could not be loaded. Please check the image path.";
-    });
+  if (input) {
+    input.placeholder = t("placeholder");
   }
 
-  console.log("NICOLA TESLA AI frontend loaded.");
-}
+  if (send) {
+    send.textContent = t("send");
+  }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initialiseTeslaAI);
-} else {
-  initialiseTeslaAI();
-}
+  if (avatarStatus) {
+    avatarStatus.textContent = t("avatarReady");
+  }
+
+  if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+  }
+
+  console.log(
+    "NICOLA TESLA AI: voice input and automatic voice output ready."
+  );
+})();
