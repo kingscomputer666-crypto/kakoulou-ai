@@ -22,13 +22,8 @@
       font-family: Arial, sans-serif;
     }
 
-    button, input, select {
-      font: inherit;
-    }
-
-    button {
-      cursor: pointer;
-    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
 
     .shell {
       width: min(900px, 94%);
@@ -135,9 +130,7 @@
       outline: none;
     }
 
-    .auth-form input:focus {
-      border-color: #42e1d3;
-    }
+    .auth-form input:focus { border-color: #42e1d3; }
 
     .primary-button,
     .google-button,
@@ -185,6 +178,7 @@
       color: #9cc8d8;
       text-align: center;
       font-size: 13px;
+      overflow-wrap: anywhere;
     }
 
     .welcome {
@@ -230,14 +224,8 @@
     }
 
     @keyframes tesla-speaking {
-      0%, 100% {
-        transform: translateY(0) scale(1);
-        filter: brightness(1);
-      }
-      50% {
-        transform: translateY(-4px) scale(1.012);
-        filter: brightness(1.06);
-      }
+      0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
+      50% { transform: translateY(-4px) scale(1.012); filter: brightness(1.06); }
     }
 
     .welcome h2 {
@@ -330,10 +318,7 @@
       color: #e8f7ff;
     }
 
-    #composer {
-      display: flex;
-      gap: 10px;
-    }
+    #composer { display: flex; gap: 10px; }
 
     #message {
       flex: 1;
@@ -346,13 +331,8 @@
       outline: none;
     }
 
-    #message:focus {
-      border-color: #42e1d3;
-    }
-
-    #message::placeholder {
-      color: #9ab9c9;
-    }
+    #message:focus { border-color: #42e1d3; }
+    #message::placeholder { color: #9ab9c9; }
 
     #send {
       min-width: 112px;
@@ -392,9 +372,7 @@
       font-size: 13px;
     }
 
-    [hidden] {
-      display: none !important;
-    }
+    [hidden] { display: none !important; }
 
     @media (max-width: 550px) {
       .shell { width: 92%; }
@@ -402,8 +380,8 @@
       .topbar p { font-size: 12px; }
       .welcome { padding-top: 30px; }
       #composer { flex-direction: column; }
-      #message { width: 100%; }
-      #send { width: 100%; min-height: 54px; }
+      #message, #send { width: 100%; }
+      #send { min-height: 54px; }
       .bubble { max-width: 100%; }
       .hero-banner { width: 100%; }
       #kakoulouFlexatarCanvas { height: 340px; }
@@ -427,19 +405,11 @@
     </header>
 
     <section class="account-bar">
-      <div class="account-info" id="accountInfo">
-        Guest access
-      </div>
+      <div class="account-info" id="accountInfo">Guest access</div>
       <div class="account-actions">
-        <button class="small-button" id="openLogin" type="button">
-          Log in
-        </button>
-        <button class="small-button" id="openRegister" type="button">
-          Create account
-        </button>
-        <button class="small-button" id="logoutButton" type="button" hidden>
-          Log out
-        </button>
+        <button class="small-button" id="openLogin" type="button">Log in</button>
+        <button class="small-button" id="openRegister" type="button">Create account</button>
+        <button class="small-button" id="logoutButton" type="button" hidden>Log out</button>
       </div>
     </section>
 
@@ -448,51 +418,24 @@
       <p id="authDescription">Sign in or create your account.</p>
 
       <form class="auth-form" id="authForm">
-        <input
-          id="authName"
-          type="text"
-          placeholder="Your name"
-          autocomplete="name"
-          hidden>
+        <input id="authName" type="text" placeholder="Your name"
+          autocomplete="name" hidden>
 
-        <input
-          id="authEmail"
-          type="email"
-          placeholder="Email address"
-          autocomplete="email"
-          required>
+        <input id="authEmail" type="email" placeholder="Email address"
+          autocomplete="email" required>
 
-        <input
-          id="authPassword"
-          type="password"
-          placeholder="Password"
-          autocomplete="current-password"
-          minlength="6"
-          required>
+        <input id="authPassword" type="password" placeholder="Password"
+          autocomplete="current-password" minlength="6" required>
 
-        <button class="primary-button" id="authSubmit" type="submit">
-          Log in
-        </button>
-
-        <button class="google-button" id="googleLogin" type="button">
-          Continue with Google
-        </button>
-
-        <button class="guest-button" id="guestLogin" type="button">
-          Continue as guest
-        </button>
+        <button class="primary-button" id="authSubmit" type="submit">Log in</button>
+        <button class="google-button" id="googleLogin" type="button">Continue with Google</button>
+        <button class="guest-button" id="guestLogin" type="button">Continue as guest</button>
       </form>
 
       <div class="auth-links">
-        <button id="forgotPassword" type="button">
-          Forgot password?
-        </button>
-        <button id="switchAuthMode" type="button">
-          Create an account
-        </button>
-        <button id="closeAuth" type="button">
-          Close
-        </button>
+        <button id="forgotPassword" type="button">Forgot password?</button>
+        <button id="switchAuthMode" type="button">Create an account</button>
+        <button id="closeAuth" type="button">Close</button>
       </div>
 
       <div id="authStatus" role="status" aria-live="polite"></div>
@@ -500,36 +443,26 @@
 
     <section class="welcome" id="welcome">
       <div class="hero-banner" id="kakoulouPortrait">
-        <canvas
-          id="kakoulouFlexatarCanvas"
-          aria-label="NICOLA TESLA AI digital avatar">
-        </canvas>
-
+        <canvas id="kakoulouFlexatarCanvas"
+          aria-label="NICOLA TESLA AI digital avatar"></canvas>
         <div id="kakoulouFlexatarStatus" role="status" aria-live="polite">
           Loading digital avatar…
         </div>
       </div>
 
       <h2>NICOLA TESLA AI welcomes you!</h2>
-
-      <p>
-        Your intelligent assistant.
-        Ask questions, explore ideas and discover information.
-      </p>
+      <p>Your intelligent assistant. Ask questions, explore ideas and discover information.</p>
 
       <button id="speakWelcome" type="button">
         🔊 Enable sound / Hear welcome
       </button>
 
-      <div class="powered-by-flexatar">
-        Powered by Flexatar
-      </div>
+      <div class="powered-by-flexatar">Powered by Flexatar</div>
 
       <div class="language-area">
         <label class="language-label" for="languageSelect">
           🌐 Choose language / Επιλέξτε γλώσσα
         </label>
-
         <select id="languageSelect" aria-label="Choose language">
           <option value="el">🇬🇷 Ελληνικά</option>
           <option value="en">🇬🇧 English</option>
@@ -542,17 +475,9 @@
       </div>
 
       <div class="suggestions">
-        <button data-prompt="Tell me something interesting">
-          Tell me something
-        </button>
-
-        <button data-prompt="Help me solve a problem">
-          Help me
-        </button>
-
-        <button data-prompt="Teach me something new">
-          Teach me something
-        </button>
+        <button type="button" data-prompt="Tell me something interesting">Tell me something</button>
+        <button type="button" data-prompt="Help me solve a problem">Help me</button>
+        <button type="button" data-prompt="Teach me something new">Teach me something</button>
       </div>
     </section>
 
@@ -560,21 +485,13 @@
       <div id="messages" aria-live="polite"></div>
 
       <form id="composer">
-        <input
-          id="message"
-          type="text"
+        <input id="message" type="text"
           placeholder="Ask NICOLA TESLA AI..."
-          autocomplete="off"
-          required>
-
-        <button id="send" type="submit">
-          Send
-        </button>
+          autocomplete="off" required>
+        <button id="send" type="submit">Send</button>
       </form>
 
-      <div id="status">
-        Ready to help you.
-      </div>
+      <div id="status">Ready to help you.</div>
     </section>
 
     <footer>
@@ -583,6 +500,8 @@
 
   </main>
 
+  <!-- Firebase authentication must load independently of the AI chat script. -->
+  <script type="module" src="/firebase-auth.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
