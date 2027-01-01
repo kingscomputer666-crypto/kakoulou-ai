@@ -1,12 +1,16 @@
+
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b2b">
-  <meta name="description" content="Κακουλού AI - Προσωπική βοηθός τεχνητής νοημοσύνης.">
+
+  <meta name="description" content="NICOLA TESLA AI - Your intelligent personal AI assistant for research, technology, science and everyday questions.">
+
   <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE">
-  <title>Κακουλού AI</title>
+
+  <title>NICOLA TESLA AI - Your Intelligent Assistant</title>
 
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7G90X4HQYM"></script>
   <script>
@@ -17,7 +21,9 @@
   </script>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -30,105 +36,103 @@
     }
 
     .shell {
-      width: min(900px, 94%);
+      width: min(1050px, 94%);
       margin: auto;
-      padding: 22px 0 35px;
+      padding: 18px 0 35px;
     }
 
     .topbar {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 18px 4px 24px;
+      gap: 15px;
+      padding: 16px 4px 22px;
       border-bottom: 1px solid #28617b;
     }
 
     .logo {
-      width: 62px;
-      height: 62px;
+      width: 58px;
+      height: 58px;
       display: grid;
       place-items: center;
-      border-radius: 20px;
+      border-radius: 18px;
       background: linear-gradient(135deg, #16b9d1, #4564df);
       color: white;
-      font-size: 34px;
+      font-size: 32px;
       font-weight: bold;
     }
 
     .topbar h1 {
       margin: 0;
-      font-size: 23px;
-      letter-spacing: 2px;
+      font-size: clamp(19px, 4vw, 26px);
+      letter-spacing: 1.5px;
     }
 
     .topbar p {
       margin: 6px 0 0;
       color: #a9ccdc;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .welcome {
       text-align: center;
-      padding: 35px 12px;
+      padding: 25px 0;
     }
 
     .hero-banner {
-      display: block;
-      width: min(100%, 520px);
-      margin: 0 auto 24px;
-      padding: 10px;
-      border: 1px solid #28617b;
-      border-radius: 24px;
-      background: linear-gradient(145deg,#0b3047,#061725);
-      box-shadow: 0 10px 40px #0006;
-      transition: transform .35s ease, filter .35s ease;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto 25px;
+      padding: 8px;
+      border: 1px solid #238bd4;
+      border-radius: 20px;
+      background: #061725;
+      box-shadow:
+        0 0 25px #008cff55,
+        0 12px 40px #0008;
+      transition: filter .3s ease, transform .3s ease;
+      overflow: hidden;
     }
 
     .hero-banner.is-speaking {
-      animation: kakoulou-speaking 1.4s ease-in-out infinite;
+      animation: tesla-speaking 1.4s ease-in-out infinite;
     }
 
-    #flexatarCanvas {
+    #teslaAvatar {
       display: block;
       width: 100%;
       height: auto;
-      min-height: 260px;
-      border-radius: 16px;
-      background: radial-gradient(ellipse at 50% 35%,#164e67,#071d2c 72%);
+      border-radius: 13px;
+      object-fit: contain;
     }
 
-    #flexatarStatus {
-      min-height: 22px;
-      margin: 10px auto 0;
-      color: #9cc8d8;
-      font-size: 13px;
-    }
-
+    /* Retain the old Flexatar canvas for compatibility.
+       The Tesla image is now the visible avatar. */
+    #flexatarCanvas,
+    #flexatarStatus,
     .powered-by-flexatar {
-      margin-top: 10px;
-      color: #789dad;
-      font-size: 11px;
+      display: none !important;
     }
 
-    @keyframes kakoulou-speaking {
+    @keyframes tesla-speaking {
       0%, 100% {
-        transform: translateY(0) scale(1);
         filter: brightness(1);
+        transform: scale(1);
       }
       50% {
-        transform: translateY(-4px) scale(1.012);
-        filter: brightness(1.06);
+        filter: brightness(1.09);
+        transform: scale(1.008);
       }
     }
 
     .welcome h2 {
-      font-size: clamp(27px, 5vw, 39px);
-      margin: 15px 0;
+      font-size: clamp(26px, 5vw, 40px);
+      margin: 18px 0 12px;
+      color: #f2faff;
     }
 
     .welcome p {
       color: #b7d4e4;
-      font-size: 18px;
+      font-size: 17px;
       line-height: 1.6;
     }
 
@@ -136,7 +140,7 @@
       cursor: pointer;
       font-size: 16px;
       font-weight: 600;
-      transition: 0.2s ease;
+      transition: .2s ease;
     }
 
     button:hover {
@@ -175,21 +179,16 @@
       font-size: 17px;
     }
 
-    #languageSelect:focus {
-      border-color: #42e1d3;
-      box-shadow: 0 0 0 3px #42e1d322;
-    }
-
     .suggestions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 12px;
-      margin-top: 30px;
+      margin-top: 25px;
     }
 
     .suggestions button {
-      padding: 13px 19px;
+      padding: 12px 17px;
       border: 1px solid #39718b;
       border-radius: 30px;
       background: #103750;
@@ -232,133 +231,40 @@
 
     #composer {
       display: flex;
-      gap: 10px;
-      align-items: center;
+      gap: 12px;
+      align-items: stretch;
       width: 100%;
-      position: relative;
-    }
-
-    .composer-main {
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      align-items: center;
-      gap: 8px;
-      padding: 6px;
-      border: 2px solid #287b96;
-      border-radius: 24px;
-      background: #0b263a;
     }
 
     #message {
       flex: 1;
       min-width: 0;
-      min-height: 48px;
-      padding: 12px 10px;
-      border: 0;
-      border-radius: 16px;
+      min-height: 62px;
+      padding: 17px 20px;
+      border: 2px solid #287b96;
+      border-radius: 20px;
       outline: none;
-      background: transparent;
+      background: #0b263a;
       color: white;
-      font-size: 16px;
-    }
-
-    #message:focus {
-      box-shadow: none;
+      font-size: 17px;
     }
 
     #message::placeholder {
       color: #9ab9c9;
     }
 
-    #attachButton {
-      flex: 0 0 44px;
-      width: 44px;
-      height: 44px;
-      border: 1px solid #40cfc6;
-      border-radius: 50%;
-      background: #10465b;
-      color: white;
-      font-size: 28px;
-      line-height: 1;
-    }
-
     #send {
-      min-width: 100px;
-      padding: 15px 18px;
+      min-width: 112px;
+      padding: 15px 20px;
       border: none;
       border-radius: 20px;
-      background: linear-gradient(135deg,#11b9c9,#3978db);
+      background: linear-gradient(135deg, #11b9c9, #3978db);
       color: white;
     }
 
     #send:disabled {
       opacity: .5;
       cursor: wait;
-    }
-
-    #attachmentMenu {
-      position: absolute;
-      z-index: 20;
-      left: 0;
-      bottom: calc(100% + 10px);
-      display: none;
-      width: min(270px,90vw);
-      padding: 8px;
-      border: 1px solid #36768b;
-      border-radius: 16px;
-      background: #09283b;
-      box-shadow: 0 12px 35px #0008;
-    }
-
-    #attachmentMenu.open {
-      display: grid;
-      gap: 6px;
-    }
-
-    #attachmentMenu button {
-      width: 100%;
-      padding: 12px;
-      text-align: left;
-      border: 1px solid #24566d;
-      border-radius: 10px;
-      background: #103d54;
-      color: #e8f7ff;
-    }
-
-    #selectedFiles {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin: 10px 0;
-    }
-
-    .selected-file {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      max-width: 100%;
-      padding: 7px 10px;
-      border: 1px solid #34778b;
-      border-radius: 12px;
-      background: #0b3449;
-      color: #dff7ff;
-      font-size: 12px;
-      overflow-wrap: anywhere;
-    }
-
-    .selected-file button {
-      border: 0;
-      background: transparent;
-      color: #fff;
-      font-size: 16px;
-    }
-
-    .bubble.user .attachment-label {
-      display: block;
-      margin-top: 5px;
-      font-size: 12px;
-      opacity: .85;
     }
 
     #status {
@@ -385,30 +291,41 @@
       font-size: 13px;
     }
 
-    @media (max-width:550px) {
-      .shell { width:92%; }
-      .topbar h1 { font-size:19px; }
-      .topbar p { font-size:12px; }
-      .welcome { padding-top:30px; }
-      #composer { gap:7px; }
-      .composer-main { gap:4px; }
-      #attachButton {
-        width:40px;
-        height:40px;
-        flex-basis:40px;
+    @media (max-width: 550px) {
+      .shell {
+        width: 94%;
       }
+
+      .topbar h1 {
+        font-size: 19px;
+      }
+
+      .topbar p {
+        font-size: 12px;
+      }
+
+      #composer {
+        flex-direction: column;
+      }
+
+      #message,
       #send {
-        min-width:76px;
-        padding:12px 10px;
-        min-height:54px;
-        font-size:14px;
+        width: 100%;
       }
-      .bubble { max-width:100%; }
-      .hero-banner { width:100%; }
+
+      #send {
+        min-height: 54px;
+      }
+
+      .bubble {
+        max-width: 100%;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hero-banner.is-speaking { animation: none; }
+      .hero-banner.is-speaking {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -417,68 +334,78 @@
   <main class="shell">
 
     <header class="topbar">
-      <div class="logo">K</div>
+      <div class="logo">N</div>
+
       <div>
-        <h1>KAKOULOU AI</h1>
-        <p>Η προσωπική σας βοηθός τεχνητής νοημοσύνης</p>
+        <h1>NICOLA TESLA AI</h1>
+        <p>Your intelligent personal AI assistant</p>
       </div>
     </header>
 
     <section class="welcome" id="welcome">
 
       <div class="hero-banner" id="kakoulouPortrait">
-        <canvas
-          id="flexatarCanvas"
-          aria-label="Η ζωντανή ψηφιακή παρουσία της Κακουλούς">
-        </canvas>
 
-        <div id="flexatarStatus" role="status" aria-live="polite">
-          Φορτώνεται η ζωντανή Κακουλού…
-        </div>
+        <img
+          id="teslaAvatar"
+          src="/assets/nicola-tesla-avatar.png"
+          alt="NICOLA TESLA AI - Nikola Tesla digital avatar"
+          fetchpriority="high"
+        >
+
+        <!-- Kept for compatibility with the previous Flexatar code -->
+        <canvas id="flexatarCanvas" hidden></canvas>
+        <div id="flexatarStatus" hidden></div>
+
       </div>
 
-      <h2>Η Κακουλού σας καλωσορίζει!</h2>
+      <h2>NICOLA TESLA AI Welcomes You</h2>
 
       <p>
-        Είμαι η προσωπική σας βοηθός τεχνητής νοημοσύνης.
-        Ρωτήστε με ό,τι θέλετε!
+        Your intelligent assistant for research, science,
+        technology, ideas and solutions.
       </p>
 
       <button id="speakWelcome" type="button">
-        🔊 Enable sound / Ακούστε την Κακουλού
+        🔊 Enable sound / Hear NICOLA TESLA AI
       </button>
 
-      <div class="powered-by-flexatar">
-        Powered by Flexatar
-      </div>
-
       <div class="language-area">
-        <label class="language-label" for="languageSelect">
-          🌐 Επιλέξτε γλώσσα / Choose language
+
+        <label
+          class="language-label"
+          for="languageSelect"
+        >
+          🌐 Select language / Επιλέξτε γλώσσα
         </label>
 
         <select id="languageSelect" aria-label="Choose language">
           <option value="el">🇬🇷 Ελληνικά</option>
-          <option value="en">🇬🇧 English</option>
+          <option value="en" selected>🇬🇧 English</option>
           <option value="zh">🇨🇳 中文</option>
           <option value="ru">🇷🇺 Русский</option>
           <option value="uk">🇺🇦 Українська</option>
           <option value="it">🇮🇹 Italiano</option>
           <option value="es">🇪🇸 Español</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="pt">🇵🇹 Português</option>
+          <option value="ar">🇸🇦 العربية</option>
         </select>
+
       </div>
 
       <div class="suggestions">
-        <button data-prompt="Εξήγησέ μου κάτι ενδιαφέρον">
-          Εξήγησέ μου κάτι
+        <button data-prompt="Explain something interesting to me">
+          Explain something
         </button>
 
-        <button data-prompt="Βοήθησέ με να λύσω ένα πρόβλημα">
-          Βοήθησέ με
+        <button data-prompt="Help me solve a problem">
+          Help me
         </button>
 
-        <button data-prompt="Μάθε μου κάτι καινούργιο">
-          Μάθε μου κάτι νέο
+        <button data-prompt="Teach me something new">
+          Teach me something new
         </button>
       </div>
 
@@ -488,84 +415,35 @@
 
       <div id="messages" aria-live="polite"></div>
 
-      <div id="selectedFiles" aria-live="polite"></div>
+      <form id="composer">
 
-      <form id="composer" enctype="multipart/form-data">
-
-        <div class="composer-main">
-
-          <button
-            id="attachButton"
-            type="button"
-            aria-label="Προσθήκη αρχείων"
-            aria-expanded="false">
-            +
-          </button>
-
-          <input
-            id="message"
-            type="text"
-            placeholder="Ρωτήστε την Κακουλού..."
-            autocomplete="off">
-
-        </div>
+        <input
+          id="message"
+          type="text"
+          placeholder="Ask NICOLA TESLA AI..."
+          autocomplete="off"
+          required
+        >
 
         <button id="send" type="submit">
-          Αποστολή
+          Send
         </button>
-
-        <div id="attachmentMenu" role="menu">
-
-          <button type="button" id="choosePhotos">
-            📷 Επιλογή φωτογραφιών
-          </button>
-
-          <button type="button" id="takePhoto">
-            🤳 Άνοιγμα κάμερας
-          </button>
-
-          <button type="button" id="chooseDocuments">
-            📄 Έγγραφα και αρχεία
-          </button>
-
-        </div>
-
-        <input
-          id="photoInput"
-          type="file"
-          accept="image/*"
-          multiple
-          hidden>
-
-        <input
-          id="cameraInput"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden>
-
-        <input
-          id="documentInput"
-          type="file"
-          accept=".pdf,.docx,.txt,.csv,.md,.json,.rtf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv"
-          multiple
-          hidden>
 
       </form>
 
       <div id="status">
-        Έτοιμη να σας βοηθήσω.
+        Ready to help you.
       </div>
 
     </section>
 
     <footer>
-      <p>© 2026 KAKOULOU AI. All rights reserved.</p>
+      <p>© 2027 NICOLA TESLA AI. All rights reserved.</p>
     </footer>
 
   </main>
 
-  <script src="/app.js?v=20261228-upload1" defer></script>
+  <script src="/app.js" defer></script>
 
 </body>
 </html>
