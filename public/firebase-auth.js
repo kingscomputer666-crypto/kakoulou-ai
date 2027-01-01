@@ -9,7 +9,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
   sendPasswordResetEmail,
@@ -17,6 +16,7 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
+// NICOLA TESLA AI Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyArv_aJCC4uLjcyUIaR8jm-ta9LfsJCT48",
   authDomain: "nicola-tesla-ai.firebaseapp.com",
@@ -28,8 +28,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-
 const googleProvider = new GoogleAuthProvider();
+
 googleProvider.setCustomParameters({
   prompt: "select_account"
 });
@@ -51,10 +51,6 @@ let mode = "login";
 let currentUser = null;
 let guestMode = false;
 
-const isMobile = /Android|iPhone|iPad|iPod/i.test(
-  navigator.userAgent
-);
-
 function showStatus(message, error = false) {
   if (!status) return;
 
@@ -72,25 +68,34 @@ function openPanel(nextMode) {
   if (mode === "register") {
     title.textContent = "Create your account";
     description.textContent = "Join NICOLA TESLA AI.";
+
     nameInput.hidden = false;
     nameInput.required = true;
+
     passwordInput.autocomplete = "new-password";
     submitButton.textContent = "Create account";
+
     $("switchAuthMode").textContent =
       "Already have an account? Log in";
   } else {
     title.textContent = "Welcome back";
     description.textContent = "Log in to NICOLA TESLA AI.";
+
     nameInput.hidden = true;
     nameInput.required = false;
+
     passwordInput.autocomplete = "current-password";
     submitButton.textContent = "Log in";
-    $("switchAuthMode").textContent = "Create an account";
+
+    $("switchAuthMode").textContent =
+      "Create an account";
   }
 }
 
 function closePanel() {
-  if (panel) panel.hidden = true;
+  if (!panel) return;
+
+  panel.hidden = true;
   showStatus("");
 }
 
@@ -98,26 +103,30 @@ function friendlyError(error) {
   const messages = {
     "auth/email-already-in-use":
       "This email already has an account. Please log in.",
+
     "auth/invalid-email":
       "Please enter a valid email address.",
+
     "auth/weak-password":
       "Choose a stronger password with at least 6 characters.",
+
     "auth/invalid-credential":
       "Email or password is incorrect.",
+
     "auth/user-disabled":
       "This account has been disabled.",
-    "auth/popup-closed-by-user":
-      "Google sign-in was cancelled.",
-    "auth/popup-blocked":
-      "Google popup was blocked. Please try again.",
-    "auth/network-request-failed":
-      "Network error. Please check your internet connection.",
+
     "auth/unauthorized-domain":
       "This website domain is not authorised in Firebase.",
-    "auth/operation-not-allowed":
-      "This sign-in method is not enabled in Firebase.",
-    "auth/invalid-action-code":
-      "The Google sign-in action is invalid. Please try again."
+
+    "auth/network-request-failed":
+      "Network error. Please check your internet connection.",
+
+    "auth/account-exists-with-different-credential":
+      "This email is already registered using another sign-in method.",
+
+    "auth/popup-closed-by-user":
+      "Google sign-in was cancelled."
   };
 
   return messages[error.code] ||
@@ -125,7 +134,7 @@ function friendlyError(error) {
     "Something went wrong. Please try again.";
 }
 
-// Email and password buttons.
+// Open login and registration panels
 $("openLogin")?.addEventListener("click", () => {
   openPanel("login");
 });
@@ -140,6 +149,7 @@ $("switchAuthMode")?.addEventListener("click", () => {
   openPanel(mode === "login" ? "register" : "login");
 });
 
+// Email registration and login
 form?.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -169,13 +179,20 @@ form?.addEventListener("submit", async event => {
         displayName: name
       });
 
+      currentUser = result.user;
+      guestMode = false;
+
       showStatus("Your account has been created successfully.");
+
     } else {
-      await signInWithEmailAndPassword(
+      const result = await signInWithEmailAndPassword(
         auth,
         email,
         password
       );
+
+      currentUser = result.user;
+      guestMode = false;
 
       showStatus("You are now logged in.");
     }
@@ -184,6 +201,7 @@ form?.addEventListener("submit", async event => {
     closePanel();
 
   } catch (error) {
+    console.error("Email authentication error:", error);
     showStatus(friendlyError(error), true);
 
   } finally {
@@ -191,29 +209,22 @@ form?.addEventListener("submit", async event => {
   }
 });
 
-// Google sign-in.
+// Google sign-in: use redirect for reliable mobile authentication
 $("googleLogin")?.addEventListener("click", async () => {
-  showStatus("Connecting to Google...");
-
   try {
+    showStatus("Connecting to Google...");
+
     await setPersistence(auth, browserLocalPersistence);
 
-    if (isMobile) {
-      // Android and iPhone use redirect instead of popup.
-      await signInWithRedirect(auth, googleProvider);
-      return;
-    }
-
-    // Desktop browsers use popup.
-    await signInWithPopup(auth, googleProvider);
-    closePanel();
+    await signInWithRedirect(auth, googleProvider);
 
   } catch (error) {
+    console.error("Google sign-in error:", error);
     showStatus(friendlyError(error), true);
   }
 });
 
-// Process the Google redirect when the visitor returns.
+// Process the result after returning from Google
 async function processGoogleRedirect() {
   try {
     const result = await getRedirectResult(auth);
@@ -221,25 +232,21 @@ async function processGoogleRedirect() {
     if (result && result.user) {
       currentUser = result.user;
       guestMode = false;
+
       closePanel();
 
-      if (accountInfo) {
-        accountInfo.textContent =
-          result.user.displayName ||
-          result.user.email ||
-          "Signed in";
-      }
-
-      console.log("Google sign-in completed successfully.");
-
+      console.log(
+        "Google sign-in successful:",
+        result.user.email
+      );
     }
   } catch (error) {
-    console.error("Google redirect error:", error);
+    console.error("Google redirect result error:", error);
     showStatus(friendlyError(error), true);
   }
 }
 
-// Password reset.
+// Password reset
 $("forgotPassword")?.addEventListener("click", async () => {
   const email = emailInput.value.trim();
 
@@ -251,13 +258,18 @@ $("forgotPassword")?.addEventListener("click", async () => {
 
   try {
     await sendPasswordResetEmail(auth, email);
-    showStatus("Password reset email sent. Check your inbox.");
+
+    showStatus(
+      "Password reset email sent. Check your inbox."
+    );
+
   } catch (error) {
+    console.error("Password reset error:", error);
     showStatus(friendlyError(error), true);
   }
 });
 
-// Guest access.
+// Guest access
 $("guestLogin")?.addEventListener("click", () => {
   guestMode = true;
   currentUser = null;
@@ -271,9 +283,17 @@ $("guestLogin")?.addEventListener("click", () => {
   if ($("logoutButton")) {
     $("logoutButton").hidden = false;
   }
+
+  if ($("openLogin")) {
+    $("openLogin").hidden = false;
+  }
+
+  if ($("openRegister")) {
+    $("openRegister").hidden = false;
+  }
 });
 
-// Logout.
+// Logout
 $("logoutButton")?.addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -285,18 +305,27 @@ $("logoutButton")?.addEventListener("click", async () => {
       accountInfo.textContent = "Guest access";
     }
 
-    $("logoutButton").hidden = true;
-    $("openLogin").hidden = false;
-    $("openRegister").hidden = false;
+    if ($("logoutButton")) {
+      $("logoutButton").hidden = true;
+    }
+
+    if ($("openLogin")) {
+      $("openLogin").hidden = false;
+    }
+
+    if ($("openRegister")) {
+      $("openRegister").hidden = false;
+    }
 
     openPanel("login");
 
   } catch (error) {
+    console.error("Logout error:", error);
     showStatus(friendlyError(error), true);
   }
 });
 
-// Track signed-in users.
+// Keep the website interface synchronised with Firebase
 onAuthStateChanged(auth, user => {
   currentUser = user;
 
@@ -339,15 +368,16 @@ onAuthStateChanged(auth, user => {
   }
 });
 
-// Finish any pending Google redirect.
-processGoogleRedirect();
-
+// Public authentication helpers for the main application
 window.NicolaTeslaAuth = {
   getCurrentUser: () => currentUser,
+
   isGuest: () => guestMode,
 
   getIdToken: async () => {
-    return currentUser ? currentUser.getIdToken() : null;
+    return currentUser
+      ? await currentUser.getIdToken()
+      : null;
   },
 
   logout: async () => {
@@ -356,4 +386,9 @@ window.NicolaTeslaAuth = {
   }
 };
 
-console.log("NICOLA TESLA AI authentication initialized.");
+// Initialise redirect handling
+processGoogleRedirect();
+
+console.log(
+  "NICOLA TESLA AI authentication initialised."
+);
