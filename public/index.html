@@ -4,63 +4,75 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#061b2b">
-  <meta name="description" content="NICOLA TESLA AI - Your intelligent AI assistant.">
+  <meta name="theme-color" content="#06111f">
+  <meta name="description" content="NICOLA TESLA AI — Your intelligent AI assistant.">
   <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE">
   <title>NICOLA TESLA AI</title>
 
   <style>
+    :root {
+      --bg: #06111f;
+      --panel: rgba(13, 30, 50, .92);
+      --line: rgba(105, 190, 225, .2);
+      --cyan: #38d9e8;
+      --blue: #477bff;
+      --text: #f2f8ff;
+      --muted: #9db1c8;
+    }
+
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100vh;
-      color: #e8f7ff;
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
       background:
-        radial-gradient(ellipse at 50% 20%, #124b69, transparent 55%),
-        linear-gradient(145deg, #061725, #082b43 55%, #041521);
-      font-family: Arial, sans-serif;
+        radial-gradient(ellipse at 50% 0%, #163d62 0%, transparent 48%),
+        radial-gradient(ellipse at 90% 60%, #102b4b 0%, transparent 40%),
+        linear-gradient(145deg, #040b15, #08182a 55%, #06111f);
     }
 
     button, input, select { font: inherit; }
     button { cursor: pointer; }
 
     .shell {
-      width: min(900px, 94%);
+      width: min(940px, 94%);
       margin: auto;
-      padding: 22px 0 35px;
+      padding: 20px 0 40px;
     }
 
     .topbar {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 18px 4px 24px;
-      border-bottom: 1px solid #28617b;
+      gap: 15px;
+      padding: 12px 4px 20px;
+      border-bottom: 1px solid var(--line);
     }
 
     .logo {
-      width: 62px;
-      height: 62px;
+      width: 54px;
+      height: 54px;
       display: grid;
       place-items: center;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #16b9d1, #4564df);
+      border-radius: 17px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
       color: white;
-      font-size: 34px;
-      font-weight: bold;
+      font-size: 30px;
+      font-weight: 800;
+      box-shadow: 0 8px 30px #2689ff40;
     }
 
     .topbar h1 {
       margin: 0;
-      font-size: 23px;
+      font-size: 21px;
       letter-spacing: 2px;
     }
 
     .topbar p {
-      margin: 6px 0 0;
-      color: #a9ccdc;
-      font-size: 14px;
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
     }
 
     .account-bar {
@@ -68,14 +80,14 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
-      padding: 14px 0;
-      border-bottom: 1px solid #28617b;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
     }
 
     .account-info {
-      color: #b7d4e4;
-      font-size: 14px;
+      color: #b7cce0;
+      font-size: 13px;
       overflow-wrap: anywhere;
     }
 
@@ -86,104 +98,235 @@
     }
 
     .small-button {
-      border: 1px solid #40cfc6;
-      border-radius: 20px;
+      border: 1px solid #3c7196;
+      border-radius: 24px;
       padding: 9px 15px;
-      background: #103750;
+      background: #102b45;
       color: white;
+      transition: .2s;
     }
 
+    .small-button:hover {
+      border-color: var(--cyan);
+      background: #173b59;
+    }
+
+    /* Professional authentication panel */
     .auth-panel {
-      margin: 22px 0;
-      padding: 22px;
-      border: 1px solid #39718b;
-      border-radius: 22px;
-      background: #09263a;
-      box-shadow: 0 10px 35px #0005;
+      position: relative;
+      width: min(100%, 470px);
+      margin: 30px auto;
+      padding: 30px 27px 24px;
+      border: 1px solid rgba(100, 190, 235, .3);
+      border-radius: 25px;
+      background:
+        linear-gradient(145deg, rgba(20, 43, 69, .98), rgba(7, 20, 36, .98));
+      box-shadow:
+        0 25px 80px #0008,
+        0 0 35px #1688ff12,
+        inset 0 1px 0 #ffffff12;
+      backdrop-filter: blur(18px);
     }
 
-    .auth-panel h2 {
-      margin-top: 0;
+    .auth-brand {
       text-align: center;
+      margin-bottom: 22px;
     }
 
-    .auth-panel p {
-      color: #a9ccdc;
+    .auth-mark {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      border-radius: 19px;
+      color: white;
+      font-size: 30px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #2bd5df, #416cff);
+      box-shadow: 0 8px 30px #2b9dff40;
+    }
+
+    .auth-brand h2 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: .3px;
+    }
+
+    .auth-brand p {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
       line-height: 1.5;
-      text-align: center;
     }
 
     .auth-form {
       display: grid;
-      gap: 12px;
-      max-width: 440px;
-      margin: auto;
+      gap: 13px;
+    }
+
+    .field-label {
+      display: block;
+      margin: 2px 0 -7px;
+      color: #c3d4e7;
+      font-size: 12px;
+      font-weight: 600;
     }
 
     .auth-form input {
       width: 100%;
-      padding: 14px;
-      border: 1px solid #39718b;
-      border-radius: 12px;
-      background: #061b2b;
+      min-width: 0;
+      padding: 15px 16px;
+      border: 1px solid #34516e;
+      border-radius: 13px;
+      background: #071729;
       color: white;
       outline: none;
+      transition: border-color .2s, box-shadow .2s;
     }
 
-    .auth-form input:focus { border-color: #42e1d3; }
+    .auth-form input::placeholder { color: #8299b0; }
+
+    .auth-form input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px #38d9e81c;
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input { padding-right: 75px; }
+
+    .password-toggle {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: #75dce8;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
 
     .primary-button,
     .google-button,
     .guest-button {
       width: 100%;
-      padding: 14px;
-      border: 0;
+      min-height: 49px;
+      padding: 13px 15px;
       border-radius: 13px;
-      font-weight: bold;
+      font-weight: 700;
+      transition: transform .18s, filter .18s;
+    }
+
+    .primary-button:hover,
+    .google-button:hover,
+    .guest-button:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
     }
 
     .primary-button {
-      background: linear-gradient(135deg, #11b9c9, #3978db);
+      margin-top: 4px;
+      border: 0;
       color: white;
+      background: linear-gradient(110deg, #13bfcf, #477bff);
+      box-shadow: 0 8px 24px #246dff30;
+    }
+
+    .primary-button:disabled {
+      opacity: .6;
+      cursor: wait;
+      transform: none;
     }
 
     .google-button {
+      border: 1px solid #dce5ef;
+      background: #fff;
+      color: #202b3a;
+    }
+
+    .google-symbol {
+      display: inline-grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      margin-right: 9px;
+      border-radius: 50%;
+      color: #4285f4;
+      font-size: 17px;
+      font-weight: 800;
       background: white;
-      color: #202124;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 3px 0;
+      color: #8297ad;
+      font-size: 12px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: #31475e;
     }
 
     .guest-button {
-      background: #103750;
-      color: white;
-      border: 1px solid #39718b;
+      border: 1px solid #34516e;
+      color: #c8d8e9;
+      background: #10243a;
     }
 
     .auth-links {
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 16px;
+      gap: 12px;
+      margin-top: 18px;
     }
 
     .auth-links button {
       border: 0;
+      padding: 3px 0;
       background: transparent;
-      color: #54dcd5;
-      text-decoration: underline;
+      color: #65dce8;
+      font-size: 13px;
     }
 
     #authStatus {
       min-height: 22px;
-      color: #9cc8d8;
+      margin-top: 16px;
+      color: #a9d8e8;
       text-align: center;
       font-size: 13px;
+      line-height: 1.5;
       overflow-wrap: anywhere;
     }
 
-    .welcome {
+    .auth-legal {
+      margin-top: 17px;
+      color: #8196ad;
+      font-size: 11px;
+      line-height: 1.6;
       text-align: center;
-      padding: 35px 12px;
+    }
+
+    .auth-legal a {
+      color: #8bdce8;
+      text-decoration: none;
+    }
+
+    .welcome {
+      padding: 34px 12px;
+      text-align: center;
     }
 
     .hero-banner {
@@ -191,10 +334,10 @@
       width: min(100%, 520px);
       margin: 0 auto 24px;
       padding: 10px;
-      border: 1px solid #28617b;
+      border: 1px solid var(--line);
       border-radius: 24px;
-      background: linear-gradient(145deg, #0b3047, #061725);
-      box-shadow: 0 10px 40px #0006;
+      background: linear-gradient(145deg, #102d49, #071522);
+      box-shadow: 0 15px 45px #0006;
       transition: transform .35s ease, filter .35s ease;
     }
 
@@ -376,8 +519,10 @@
 
     @media (max-width: 550px) {
       .shell { width: 92%; }
-      .topbar h1 { font-size: 19px; }
+      .topbar h1 { font-size: 18px; }
       .topbar p { font-size: 12px; }
+      .auth-panel { padding: 25px 19px 21px; }
+      .auth-brand h2 { font-size: 21px; }
       .welcome { padding-top: 30px; }
       #composer { flex-direction: column; }
       #message, #send { width: 100%; }
@@ -388,7 +533,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hero-banner.is-speaking { animation: none; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
@@ -414,22 +562,40 @@
     </section>
 
     <section class="auth-panel" id="authPanel" hidden>
-      <h2 id="authTitle">Welcome to NICOLA TESLA AI</h2>
-      <p id="authDescription">Sign in or create your account.</p>
+      <div class="auth-brand">
+        <div class="auth-mark">N</div>
+        <h2 id="authTitle">Welcome back</h2>
+        <p id="authDescription">Sign in to continue to NICOLA TESLA AI.</p>
+      </div>
 
       <form class="auth-form" id="authForm">
-        <input id="authName" type="text" placeholder="Your name"
+        <label class="field-label" for="authName" id="nameLabel" hidden>Full name</label>
+        <input id="authName" type="text" placeholder="Your full name"
           autocomplete="name" hidden>
 
-        <input id="authEmail" type="email" placeholder="Email address"
+        <label class="field-label" for="authEmail">Email address</label>
+        <input id="authEmail" type="email" placeholder="name@example.com"
           autocomplete="email" required>
 
-        <input id="authPassword" type="password" placeholder="Password"
-          autocomplete="current-password" minlength="6" required>
+        <label class="field-label" for="authPassword">Password</label>
+        <div class="password-wrap">
+          <input id="authPassword" type="password" placeholder="Enter your password"
+            autocomplete="current-password" minlength="6" required>
+          <button class="password-toggle" id="togglePassword" type="button"
+            aria-label="Show password">Show</button>
+        </div>
 
         <button class="primary-button" id="authSubmit" type="submit">Log in</button>
-        <button class="google-button" id="googleLogin" type="button">Continue with Google</button>
-        <button class="guest-button" id="guestLogin" type="button">Continue as guest</button>
+
+        <div class="divider">OR</div>
+
+        <button class="google-button" id="googleLogin" type="button">
+          <span class="google-symbol">G</span> Continue with Google
+        </button>
+
+        <button class="guest-button" id="guestLogin" type="button">
+          Continue as guest
+        </button>
       </form>
 
       <div class="auth-links">
@@ -439,6 +605,11 @@
       </div>
 
       <div id="authStatus" role="status" aria-live="polite"></div>
+
+      <div class="auth-legal">
+        By continuing, you agree to use NICOLA TESLA AI responsibly.
+        Please review our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
+      </div>
     </section>
 
     <section class="welcome" id="welcome">
@@ -500,8 +671,22 @@
 
   </main>
 
-  <!-- Firebase authentication must load independently of the AI chat script. -->
   <script type="module" src="/firebase-auth.js"></script>
   <script type="module" src="/app.js"></script>
+
+  <script>
+    const passwordInput = document.getElementById("authPassword");
+    const passwordToggle = document.getElementById("togglePassword");
+
+    passwordToggle.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      passwordToggle.textContent = showing ? "Show" : "Hide";
+      passwordToggle.setAttribute(
+        "aria-label",
+        showing ? "Show password" : "Hide password"
+      );
+    });
+  </script>
 </body>
 </html>
