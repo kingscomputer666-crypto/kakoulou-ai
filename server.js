@@ -3,34 +3,24 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
+const helmet = require("helmet");
 const multer = require("multer");
+const rateLimit = require("express-rate-limit");
+const path = require("path");
+const fs = require("fs");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 
 const app = express();
+const PORT = Number(process.env.PORT || 10000);
 
-app.disable("x-powered-by");
-app.use(cors());
-app.use(express.json({ limit: "1mb" }));
-
-// ==================================================
-// NICOLA TESLA AI CONFIGURATION
-// ==================================================
-
-const PORT = process.env.PORT || 10000;
-
+const PUBLIC_DIR = path.join(__dirname, "public");
 const SITE_URL = (
-  process.env.SITE_URL ||
-  process.env.RENDER_EXTERNAL_URL ||
-  "http://localhost:10000"
-).replace(/\/+$/, "");
+  process.env.SITE_URL || "https://kakoulou-ai.onrender.com"
+).replace(/\/$/, "");
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY || "";
-const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || "";
-
-const LIVEAVATAR_API_KEY = process.env.LIVEAVATAR_API_KEY || "";
 
 const MODEL =
   process.env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -39,688 +29,370 @@ const VISION_MODEL =
   process.env.GROQ_VISION_MODEL ||
   "meta-llama/llama-4-scout-17b-16e-instruct";
 
-const ELEVENLABS_VOICE_ID =
-  process.env.ELEVENLABS_VOICE_ID || "htpnPWdm8xHtoN1CNqo7";
-
-const LIVEAVATAR_API_URL =
-  process.env.LIVEAVATAR_API_URL || "https://api.liveavatar.com";
-
-const LIVEAVATAR_SANDBOX =
-  String(process.env.LIVEAVATAR_SANDBOX || "true").toLowerCase() === "true";
-
-const LIVEAVATAR_SANDBOX_AVATAR_ID =
-  "dd73ea75-1218-4ef3-92ce-606d5f7fbc0a";
-
-const LIVEAVATAR_AVATAR_ID =
-  LIVEAVATAR_SANDBOX
-    ? LIVEAVATAR_SANDBOX_AVATAR_ID
-    : (process.env.LIVEAVATAR_AVATAR_ID || "");
-
 const LANGUAGES = {
-  el: "Greek",
   en: "English",
-  zh: "Chinese",
-  ru: "Russian",
-  uk: "Ukrainian",
-  it: "Italian",
-  es: "Spanish",
-  fr: "French",
-  de: "German",
-  pt: "Portuguese",
-  ar: "Arabic"
+  el: "Greek"
 };
 
-// ==================================================
-// FLEXATAR ASSETS
-// ==================================================
+app.disable("x-powered-by");
 
 app.use(
-  "/assets",
-  express.static(
-    path.join(__dirname, "public", "assets"),
-    { maxAge: "7d" }
-  )
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false
+  })
 );
 
 app.use(
-  "/models",
-  express.static(
-    path.join(__dirname, "public", "models"),
-    { maxAge: "30d" }
-  )
+  cors({
+    origin: true,
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"]
+  })
 );
 
-// ==================================================
-// UPLOAD CONFIGURATION
-// ==================================================
+app.use(express.json({ limit: "1mb" }));
+
+// Confirm the public directory exists.
+if (!fs.existsSync(PUBLIC_DIR)) {
+  console.error("PUBLIC DIRECTORY NOT FOUND:", PUBLIC_DIR);
+}
+
+// Explicit Firebase authentication file route.
+app.get("/firebase-auth.js", (req, res) => {
+  const authFile = path.join(PUBLIC_DIR, "firebase-auth.js");
+
+  if (!fs.existsSync(authFile)) {
+    console.error("Firebase authentication file missing:", authFile);
+    return res.status(404).send("Firebase authentication file not found.");
+  }
+
+  res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+
+  return res.sendFile(authFile);
+});
+
+// Serve all website files from public.
+app.use(
+  express.static(PUBLIC_DIR, {
+    etag: true,
+    maxAge: "1h",
+    index: "index.html"
+  })
+);
+
+const apiLimiter = rateLimit({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60000),
+  limit: Number(process.env.RATE_LIMIT_MAX || 20),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    error: "Too many requests. Please wait a moment and try again."
+  }
+});
+
+const allowedMime = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "text/csv",
+  "text/markdown",
+  "application/json",
+  "application/rtf",
+  "text/rtf"
+]);
+
+const allowedExt = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+  ".pdf",
+  ".docx",
+  ".txt",
+  ".csv",
+  ".md",
+  ".json",
+  ".rtf"
+]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
-
   limits: {
     fileSize: 12 * 1024 * 1024,
     files: 4,
     fields: 10
   },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
 
-  fileFilter: (req, file, callback) => {
-    const allowedMimeTypes = new Set([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain",
-      "text/csv",
-      "text/markdown",
-      "application/json",
-      "application/rtf",
-      "text/rtf"
-    ]);
-
-    const allowedExtensions = new Set([
-      ".jpg",
-      ".jpeg",
-      ".png",
-      ".webp",
-      ".gif",
-      ".pdf",
-      ".docx",
-      ".txt",
-      ".csv",
-      ".md",
-      ".json",
-      ".rtf"
-    ]);
-
-    const extension = path.extname(
-      file.originalname || ""
-    ).toLowerCase();
-
-    if (
-      allowedMimeTypes.has(file.mimetype) ||
-      allowedExtensions.has(extension)
-    ) {
-      return callback(null, true);
+    if (allowedMime.has(file.mimetype) || allowedExt.has(ext)) {
+      return cb(null, true);
     }
 
-    callback(
+    cb(
       new Error(
-        "Unsupported file type. Use images, PDF, DOCX, TXT, CSV, MD, JSON or RTF."
+        "Unsupported file type. Use JPG, PNG, WEBP, GIF, PDF, DOCX, TXT, CSV, MD, JSON or RTF."
       )
     );
   }
 });
 
-// ==================================================
-// AI PERSONALITY
-// ==================================================
-
 const SYSTEM_PROMPT = `
-You are NICOLA TESLA AI, an advanced artificial intelligence
-assistant inspired by the spirit of scientific curiosity,
-innovation, discovery and problem solving.
+You are Nicola Tesla AI, an independent AI assistant inspired by
+Nikola Tesla's curiosity, inventiveness and disciplined thinking.
 
-You are not the historical Nikola Tesla and must never
-claim to be the real person.
+You are not Nikola Tesla and must never claim to be the historical person.
 
-YOUR PURPOSE:
+Be accurate, thoughtful, practical and clear.
+Answer in the language selected by the visitor.
+Explain complex subjects in useful steps.
+Distinguish facts, estimates and uncertainty.
+Never invent sources, quotations, documents or capabilities.
 
-Help visitors research, understand, create, learn,
-solve problems and explore ideas.
+When web research is supplied, use it carefully, compare sources
+and include relevant URLs.
 
-ANSWER QUALITY:
+When files are attached, base document answers on the extracted text.
+State clearly if a scanned PDF has no extractable text.
 
-- Give detailed and useful answers.
-- Explain technical subjects clearly.
-- Provide practical instructions when appropriate.
-- Use headings and organized paragraphs.
-- Include examples when they improve understanding.
-- Explain advantages and disadvantages in comparisons.
-- Provide chronological timelines for historical subjects.
-- Avoid superficial answers.
-
-ACCURACY:
-
-- Never invent facts, quotations, sources or documents.
-- Distinguish confirmed information from speculation.
-- Explain when evidence is incomplete.
-- Do not claim to have searched the internet unless
-  actual search results were supplied.
-- Use supplied search results carefully.
-- Include relevant source links when available.
-- Be honest about limitations.
-
-TECHNOLOGY:
-
-Help with programming, software, computers,
-artificial intelligence, electronics, science,
-engineering and digital projects.
-
-LANGUAGE:
-
-Respond in the language selected by the visitor.
-Support Greek and English particularly well.
-Do not change languages unless requested.
-
-PERSONALITY:
-
-Be intelligent, respectful, curious, helpful,
-professional and welcoming.
+Do not claim to have searched the web if search was unavailable.
+For medical, legal and financial topics, provide general information
+and encourage appropriate professional advice.
+Avoid unnecessary verbosity but answer fully.
 `;
 
-// ==================================================
-// BASIC REQUEST LIMIT
-// ==================================================
-
-const requestCounts = new Map();
-
-function requestLimit(req, res, next) {
-  const now = Date.now();
-  const address = req.ip || "unknown";
-  const windowMs = 60 * 1000;
-  const maxRequests = 40;
-
-  let record = requestCounts.get(address);
-
-  if (!record || now - record.startedAt > windowMs) {
-    record = {
-      startedAt: now,
-      count: 0
-    };
-  }
-
-  record.count += 1;
-  requestCounts.set(address, record);
-
-  if (record.count > maxRequests) {
-    return res.status(429).json({
-      error: "Too many requests. Please wait one minute."
-    });
-  }
-
-  next();
-}
-
-app.use("/api", requestLimit);
-
-// ==================================================
-// ROBOTS AND SITEMAP
-// ==================================================
-
-app.get("/robots.txt", (req, res) => {
-  res.type("text/plain");
-
-  res.send(
-    `User-agent: *
-Allow: /
-
-Sitemap: ${SITE_URL}/sitemap.xml
-`
-  );
-});
-
-app.get("/sitemap.xml", (req, res) => {
-  res.type("application/xml");
-
-  res.send(
-    `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${SITE_URL}/</loc>
-  </url>
-</urlset>`
-  );
-});
-
-// Optional Bing IndexNow verification.
-// Set INDEXNOW_KEY in Render to enable it.
-
-if (process.env.INDEXNOW_KEY) {
-  app.get(
-    `/${process.env.INDEXNOW_KEY}.txt`,
-    (req, res) => {
-      res.type("text/plain");
-      res.send(process.env.INDEXNOW_KEY);
-    }
-  );
-}
-
-// ==================================================
-// WEBSITE FILES
-// ==================================================
-
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-
-app.get("/app.js", (req, res) => {
-  res.sendFile(path.join(__dirname, "app.js"));
-});
-
-app.get("/style.css", (req, res) => {
-  res.sendFile(path.join(__dirname, "style.css"));
-});
-
-// ==================================================
-// HEALTH CHECK
-// ==================================================
-
-app.get("/api/health", (req, res) => {
-  res.json({
-    name: "NICOLA TESLA AI",
-    status: "online",
-    engine: "Groq",
-    model: MODEL,
-    supportedLanguages: Object.keys(LANGUAGES),
-    internetSearch: Boolean(TAVILY_API_KEY),
-    imageSearch: Boolean(TAVILY_API_KEY),
-    voice: Boolean(ELEVENLABS_API_KEY),
-    flexatarAssets: true,
-    liveAvatarConfigured: Boolean(
-      LIVEAVATAR_API_KEY && LIVEAVATAR_AVATAR_ID
-    ),
-    liveAvatarSandbox: LIVEAVATAR_SANDBOX,
-    website: SITE_URL
-  });
-});
-
-// ==================================================
-// LIVEAVATAR CONNECTION
-// ==================================================
-
-async function liveAvatarRequest(endpoint, options = {}) {
-  const response = await fetch(
-    `${LIVEAVATAR_API_URL}${endpoint}`,
-    {
-      ...options,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      }
-    }
-  );
-
-  const responseText = await response.text();
-
-  let data = {};
-
-  if (responseText) {
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      data = {
-        raw_response: responseText.slice(0, 1000)
-      };
-    }
-  }
-
-  if (!response.ok) {
-    console.error(
-      "LiveAvatar error:",
-      response.status,
-      data
-    );
-
-    const error = new Error(
-      data.message ||
-      data.error ||
-      `LiveAvatar returned HTTP ${response.status}`
-    );
-
-    error.status = response.status;
-    throw error;
-  }
-
-  return data;
-}
-
-app.post("/api/liveavatar/session", async (req, res) => {
-  try {
-    if (!LIVEAVATAR_API_KEY) {
-      return res.status(503).json({
-        error: "LIVEAVATAR_API_KEY is not configured in Render."
-      });
-    }
-
-    if (!LIVEAVATAR_AVATAR_ID) {
-      return res.status(503).json({
-        error: "LIVEAVATAR_AVATAR_ID is not configured in Render."
-      });
-    }
-
-    const tokenResponse = await liveAvatarRequest(
-      "/v1/sessions/token",
-      {
-        method: "POST",
-
-        headers: {
-          "X-API-KEY": LIVEAVATAR_API_KEY
-        },
-
-        body: JSON.stringify({
-          mode: "LITE",
-          is_sandbox: LIVEAVATAR_SANDBOX,
-          avatar_id: LIVEAVATAR_AVATAR_ID
-        })
-      }
-    );
-
-    const tokenData =
-      tokenResponse.data || tokenResponse;
-
-    const sessionToken = tokenData.session_token;
-
-    if (!sessionToken) {
-      return res.status(502).json({
-        error: "LiveAvatar did not return a session token."
-      });
-    }
-
-    const startResponse = await liveAvatarRequest(
-      "/v1/sessions/start",
-      {
-        method: "POST",
-
-        headers: {
-          Authorization: `Bearer ${sessionToken}`
-        }
-      }
-    );
-
-    const sessionData =
-      startResponse.data || startResponse;
-
-    if (
-      !sessionData.livekit_url ||
-      !sessionData.livekit_client_token
-    ) {
-      return res.status(502).json({
-        error: "LiveAvatar did not return the required room credentials."
-      });
-    }
-
-    res.json({
-      success: true,
-      mode: "LITE",
-      sandbox: LIVEAVATAR_SANDBOX,
-      session_id:
-        sessionData.session_id ||
-        tokenData.session_id ||
-        null,
-      livekit_url: sessionData.livekit_url,
-      livekit_client_token:
-        sessionData.livekit_client_token,
-      ws_url: sessionData.ws_url || null
-    });
-
-  } catch (error) {
-    console.error(
-      "LiveAvatar session error:",
-      error.message
-    );
-
-    res.status(502).json({
-      error: "Could not start the LiveAvatar session."
-    });
-  }
-});
-
-// ==================================================
-// IMAGE URL VALIDATION
-// ==================================================
-
-function safeImageUrl(value) {
+function safeHttpUrl(value) {
   try {
     const url = new URL(value);
 
-    if (
-      url.protocol !== "https:" &&
-      url.protocol !== "http:"
-    ) {
-      return null;
+    if (["http:", "https:"].includes(url.protocol)) {
+      return url.href;
     }
 
-    return url.href;
-
+    return null;
   } catch {
     return null;
   }
 }
 
-// ==================================================
-// TAVILY INTERNET SEARCH
-// ==================================================
-
 async function searchInternet(query) {
   if (!TAVILY_API_KEY) {
     return {
-      available: false,
       results: [],
       images: [],
-      sources: []
+      sources: [],
+      available: false
     };
   }
 
-  const response = await fetch(
-    "https://api.tavily.com/search",
-    {
-      method: "POST",
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${TAVILY_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      query,
+      topic: "general",
+      search_depth: "basic",
+      max_results: 6,
+      include_answer: false,
+      include_images: true
+    })
+  });
 
-      headers: {
-        Authorization: `Bearer ${TAVILY_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({
-        query,
-        topic: "general",
-        search_depth: "advanced",
-        max_results: 10,
-        include_answer: false,
-        include_images: true,
-        include_image_descriptions: true
-      })
-    }
-  );
-
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
       data.detail ||
       data.message ||
-      "Internet search failed."
+      `Search failed (${response.status})`
     );
   }
 
-  const results = (data.results || []).map(item => ({
-    title: String(item.title || ""),
-    url: String(item.url || ""),
-    content: String(item.content || ""),
-    score: item.score || null
-  }));
+  const results = (data.results || [])
+    .map(item => ({
+      title: String(item.title || ""),
+      url: safeHttpUrl(item.url),
+      content: String(item.content || "").slice(0, 3500)
+    }))
+    .filter(item => item.url);
 
   const images = (data.images || [])
-    .map(item => {
-      const url = safeImageUrl(
-        typeof item === "string"
-          ? item
-          : item.url || item.image_url
-      );
-
-      if (!url) return null;
-
-      return {
-        url,
-        description: String(
-          item.description ||
-          item.alt ||
-          item.title ||
-          ""
-        ).slice(0, 250)
-      };
-    })
-    .filter(Boolean)
-    .slice(0, 10);
-
-  const sources = results
-    .filter(item => safeImageUrl(item.url))
+    .map(item =>
+      typeof item === "string" ? { url: item } : item
+    )
     .map(item => ({
-      title: item.title,
-      url: item.url
-    }));
+      url: safeHttpUrl(item.url || item.image_url),
+      description: String(
+        item.description || item.title || ""
+      )
+    }))
+    .filter(item => item.url)
+    .slice(0, 6);
 
   return {
-    available: true,
     results,
     images,
-    sources
+    sources: results.map(item => ({
+      title: item.title,
+      url: item.url
+    })),
+    available: true
   };
 }
 
-// ==================================================
-// DOCUMENT EXTRACTION
-// ==================================================
+async function extractDocument(file) {
+  const ext = path.extname(file.originalname || "").toLowerCase();
 
-async function extractUploadedDocument(file) {
-  const extension = path.extname(
-    file.originalname || ""
-  ).toLowerCase();
-
-  const mime = file.mimetype || "";
-
-  if (
-    extension === ".pdf" ||
-    mime === "application/pdf"
-  ) {
+  if (ext === ".pdf" || file.mimetype === "application/pdf") {
     const parsed = await pdfParse(file.buffer);
-
-    return String(parsed.text || "").slice(0, 50000);
+    return String(parsed.text || "").slice(0, 40000);
   }
 
   if (
-    extension === ".docx" ||
-    mime.includes("wordprocessingml")
+    ext === ".docx" ||
+    file.mimetype.includes("wordprocessingml")
   ) {
     const parsed = await mammoth.extractRawText({
       buffer: file.buffer
     });
 
-    return String(parsed.value || "").slice(0, 50000);
+    return String(parsed.value || "").slice(0, 40000);
   }
 
   if (
-    [".txt", ".csv", ".md", ".json", ".rtf"].includes(extension) ||
-    mime.startsWith("text/")
+    [".txt", ".csv", ".md", ".json", ".rtf"].includes(ext) ||
+    file.mimetype.startsWith("text/")
   ) {
-    return file.buffer.toString("utf8").slice(0, 50000);
+    return file.buffer.toString("utf8").slice(0, 40000);
   }
 
   return "";
 }
 
-function imageMimeType(file) {
-  const extension = path.extname(
-    file.originalname || ""
-  ).toLowerCase();
+function getImageMime(file) {
+  const ext = path.extname(file.originalname || "").toLowerCase();
 
-  const types = {
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".gif": "image/gif"
-  };
-
-  return types[extension] || file.mimetype;
+  return (
+    {
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".webp": "image/webp",
+      ".gif": "image/gif"
+    }[ext] || file.mimetype
+  );
 }
 
-// ==================================================
-// MAIN AI CHAT
-// ==================================================
+// Health check.
+app.get("/api/health", (req, res) => {
+  res.json({
+    name: "Nicola Tesla AI",
+    status: "online",
+    model: MODEL,
+    internetSearch: Boolean(TAVILY_API_KEY),
+    fileAnalysis: true,
+    imageAnalysis: true,
+    voice: "browser speech synthesis",
+    pwa: true,
+    firebaseFile: fs.existsSync(
+      path.join(PUBLIC_DIR, "firebase-auth.js")
+    )
+  });
+});
 
+// Main AI chat endpoint.
 app.post(
   "/api/chat",
+  apiLimiter,
   upload.array("files", 4),
   async (req, res) => {
     try {
       if (!GROQ_API_KEY) {
         return res.status(503).json({
-          error: "GROQ_API_KEY is missing from Render."
+          error:
+            "The AI service is not configured yet. Add GROQ_API_KEY in Render environment variables."
         });
       }
 
-      let incoming = [];
+      let history;
 
       try {
-        if (typeof req.body.messages === "string") {
-          incoming = JSON.parse(req.body.messages);
-        } else if (Array.isArray(req.body.messages)) {
-          incoming = req.body.messages;
-        } else if (req.body.message) {
-          incoming = [{
-            role: "user",
-            content: req.body.message
-          }];
-        }
-
-        incoming = incoming.slice(-20);
-
+        history = JSON.parse(req.body.messages || "[]");
       } catch {
         return res.status(400).json({
-          error: "Invalid chat message format."
+          error: "Invalid conversation data."
         });
       }
 
-      const uploadedFiles = Array.isArray(req.files)
-        ? req.files
-        : [];
-
-      if (
-        incoming.length === 0 &&
-        uploadedFiles.length === 0
-      ) {
+      if (!Array.isArray(history)) {
         return res.status(400).json({
-          error: "Please enter a message or attach a file."
+          error: "Conversation must be a message list."
         });
       }
 
-      const requestedLanguage = String(
-        req.body.language || "el"
-      );
+      history = history.slice(-16).map(message => ({
+        role:
+          message.role === "assistant"
+            ? "assistant"
+            : "user",
+        content: String(message.content || "").slice(0, 12000)
+      }));
 
-      const language =
-        LANGUAGES[requestedLanguage] || "Greek";
+      const files = req.files || [];
 
-      const lastUserMessage = [...incoming]
-        .reverse()
-        .find(message => message.role === "user");
+      if (!history.length && !files.length) {
+        return res.status(400).json({
+          error: "Write a message or attach a file."
+        });
+      }
 
-      const userQuestion = String(
-        lastUserMessage?.content || ""
-      );
+      if (!history.length) {
+        history.push({
+          role: "user",
+          content:
+            "Please examine the attached file(s) and explain what they contain."
+        });
+      }
 
+      const language = LANGUAGES[req.body.language]
+        ? req.body.language
+        : "en";
+
+      const searchRequested = req.body.webSearch === "true";
+
+      const lastUserIndex = history
+        .map(message => message.role)
+        .lastIndexOf("user");
+
+      const userQuestion =
+        history[lastUserIndex]?.content || "";
+
+      const documentText = [];
       const imageParts = [];
-      const documentParts = [];
-      const attachmentNames = [];
+      const fileNames = [];
 
-      for (const file of uploadedFiles) {
-        attachmentNames.push(file.originalname);
+      for (const file of files) {
+        fileNames.push(file.originalname);
 
-        const extension = path.extname(
+        const ext = path.extname(
           file.originalname || ""
         ).toLowerCase();
 
-        const isImage =
+        if (
           file.mimetype.startsWith("image/") ||
-          [".jpg", ".jpeg", ".png", ".webp", ".gif"]
-            .includes(extension);
-
-        if (isImage) {
-          const mime = imageMimeType(file);
+          [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext)
+        ) {
+          const mime = getImageMime(file);
 
           if (
             ![
@@ -731,312 +403,172 @@ app.post(
             ].includes(mime)
           ) {
             return res.status(400).json({
-              error: `Unsupported image format: ${file.originalname}`
+              error: `Unsupported image: ${file.originalname}`
             });
           }
 
           imageParts.push({
             type: "image_url",
             image_url: {
-              url:
-                `data:${mime};base64,` +
-                file.buffer.toString("base64")
+              url: `data:${mime};base64,${file.buffer.toString("base64")}`
             }
           });
-
         } else {
-          const extracted =
-            await extractUploadedDocument(file);
+          const extracted = await extractDocument(file);
 
-          documentParts.push(
+          documentText.push(
             `FILE: ${file.originalname}\n` +
             (
-              extracted.trim()
-                ? `EXTRACTED TEXT:\n${extracted}`
-                : "No readable text could be extracted from this file."
+              extracted ||
+              "No selectable text could be extracted. This may be a scanned PDF; OCR is not included in this free build."
             )
           );
         }
       }
 
-      let searchStatus = "unavailable";
+      if (documentText.length || imageParts.length) {
+        const previous = history[lastUserIndex];
 
-      let searchData = {
+        const context = documentText.length
+          ? `\n\nATTACHED DOCUMENT TEXT:\n${documentText.join("\n\n---\n\n")}`
+          : "";
+
+        history[lastUserIndex] = {
+          role: "user",
+          content: imageParts.length
+            ? [
+                {
+                  type: "text",
+                  text:
+                    (previous.content || "Please inspect these files.") +
+                    context
+                },
+                ...imageParts
+              ]
+            : String(
+                previous.content || "Please inspect these files."
+              ) + context
+        };
+      }
+
+      let research = {
         results: [],
         images: [],
-        sources: []
+        sources: [],
+        available: false
       };
 
-      if (TAVILY_API_KEY && userQuestion) {
-        try {
-          searchData = await searchInternet(userQuestion);
-          searchStatus = "completed";
-
-        } catch (error) {
-          console.error("Tavily error:", error.message);
-          searchStatus = "failed";
-        }
-      }
-
-      const searchContext = searchData.results.length
-        ? `
-INTERNET RESEARCH RESULTS:
-
-${searchData.results.map((item, index) => `
-SOURCE ${index + 1}
-Title: ${item.title}
-URL: ${item.url}
-Content: ${item.content}
-`).join("\n")}
-
-Use these results carefully.
-Do not invent information.
-Include useful source links in your answer.
-`
-        : `
-No successful internet search results are available.
-Do not claim that you searched the internet.
-Be clear about information limitations.
-`;
-
-      const languageInstruction = `
-The visitor selected ${language}.
-Write your entire answer in ${language}.
-Do not change languages unless requested.
-`;
-
-      const chatMessages = incoming.map(message => ({
-        role:
-          message.role === "assistant"
-            ? "assistant"
-            : "user",
-
-        content: String(message.content || "")
-      }));
-
       if (
-        imageParts.length ||
-        documentParts.length
+        searchRequested &&
+        TAVILY_API_KEY &&
+        userQuestion
       ) {
-        const lastIndex = chatMessages.length - 1;
-
-        const attachmentText = [
-          userQuestion,
-          documentParts.length
-            ? "\n\nATTACHED DOCUMENTS:\n" +
-              documentParts.join("\n\n---\n\n")
-            : "",
-          attachmentNames.length
-            ? "\n\nATTACHED FILES: " +
-              attachmentNames.join(", ")
-            : ""
-        ].join("");
-
-        if (lastIndex >= 0) {
-          chatMessages[lastIndex].content =
-            imageParts.length
-              ? [
-                  {
-                    type: "text",
-                    text: attachmentText
-                  },
-                  ...imageParts
-                ]
-              : attachmentText;
-        } else {
-          chatMessages.push({
-            role: "user",
-            content: attachmentText
-          });
+        try {
+          research = await searchInternet(userQuestion);
+        } catch (error) {
+          console.error("Tavily search error:", error.message);
         }
       }
+
+      const researchContext = research.results.length
+        ? (
+            "\nWEB RESEARCH (use cautiously; sources are not automatically authoritative):\n" +
+            research.results
+              .map(
+                (source, index) =>
+                  `${index + 1}. ${source.title}\nURL: ${source.url}\nExtract: ${source.content}`
+              )
+              .join("\n\n") +
+            "\nCite relevant URLs in the answer and note uncertainty."
+          )
+        : (
+            searchRequested
+              ? "\nWeb search was requested but no search results were available. Do not claim that you searched."
+              : "\nNo web search was requested. Do not claim that you searched."
+          );
 
       const messages = [
         {
           role: "system",
-
           content:
-            SYSTEM_PROMPT +
-            "\n\n" +
-            languageInstruction +
-            "\n\n" +
-            searchContext +
-            "\n\n" +
-            "When images are attached, inspect them carefully. " +
-            "When documents are attached, base your answer on " +
-            "the extracted text. Never pretend to have read " +
-            "unreadable files."
+            `${SYSTEM_PROMPT}\n\n` +
+            `The visitor selected ${LANGUAGES[language]}. ` +
+            `Respond entirely in ${LANGUAGES[language]}.` +
+            researchContext
         },
-
-        ...chatMessages
+        ...history
       ];
 
       const response = await fetch(
         "https://api.groq.com/openai/v1/chat/completions",
         {
           method: "POST",
-
           headers: {
             Authorization: `Bearer ${GROQ_API_KEY}`,
             "Content-Type": "application/json"
           },
-
           body: JSON.stringify({
-            model:
-              imageParts.length
-                ? VISION_MODEL
-                : MODEL,
-
+            model: imageParts.length ? VISION_MODEL : MODEL,
             messages,
-
-            max_tokens: 3500,
-            temperature: 0.55
+            max_tokens: 3000,
+            temperature: 0.45
           })
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        console.error("Groq error:", data);
+        console.error(
+          "Groq API error",
+          response.status,
+          data
+        );
 
         return res.status(response.status).json({
           error:
             data.error?.message ||
-            "The AI service could not complete the request."
+            `AI provider returned HTTP ${response.status}. Check the model name and API quota.`
         });
       }
 
-      const reply =
-        data.choices?.[0]?.message?.content;
+      const reply = data.choices?.[0]?.message?.content;
 
       if (!reply) {
         return res.status(502).json({
-          error: "The AI returned an empty response."
+          error: "The AI provider returned an empty answer."
         });
       }
 
-      return res.json({
+      res.json({
         reply,
-        message: reply,
-        answer: reply,
-        searchStatus,
-        language: requestedLanguage,
-        images: searchData.images,
-        sources: searchData.sources,
-        attachments: attachmentNames
+        sources: research.sources,
+        images: research.images,
+        searchStatus: research.results.length
+          ? "completed"
+          : searchRequested
+            ? "unavailable"
+            : "not_requested",
+        attachments: fileNames
       });
-
     } catch (error) {
-      console.error("Chat error:", error);
+      console.error("Chat route error:", error);
 
-      return res.status(500).json({
-        error: "The AI engine could not be reached."
+      res.status(500).json({
+        error: "The AI request failed. Please try again."
       });
     }
   }
 );
 
-// ==================================================
-// ELEVENLABS VOICE
-// ==================================================
-
-app.post("/api/voice", async (req, res) => {
-  try {
-    if (!ELEVENLABS_API_KEY) {
-      return res.status(503).json({
-        error: "ELEVENLABS_API_KEY is not configured in Render."
-      });
-    }
-
-    const text = String(
-      req.body.text || ""
-    ).trim();
-
-    if (!text) {
-      return res.status(400).json({
-        error: "Please provide text for voice generation."
-      });
-    }
-
-    if (text.length > 5000) {
-      return res.status(400).json({
-        error: "Maximum text length is 5000 characters."
-      });
-    }
-
-    const response = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`,
-      {
-        method: "POST",
-
-        headers: {
-          "xi-api-key": ELEVENLABS_API_KEY,
-          "Content-Type": "application/json",
-          Accept: "audio/mpeg"
-        },
-
-        body: JSON.stringify({
-          text,
-          model_id: "eleven_multilingual_v2",
-
-          voice_settings: {
-            stability: 0.55,
-            similarity_boost: 0.8,
-            style: 0.25,
-            use_speaker_boost: true
-          }
-        })
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-
-      console.error(
-        "ElevenLabs error:",
-        errorText.slice(0, 1000)
-      );
-
-      return res.status(502).json({
-        error: "ElevenLabs could not generate the voice."
-      });
-    }
-
-    const audioBuffer = Buffer.from(
-      await response.arrayBuffer()
-    );
-
-    res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Content-Length", audioBuffer.length);
-    res.setHeader("Cache-Control", "no-store");
-
-    return res.send(audioBuffer);
-
-  } catch (error) {
-    console.error("Voice error:", error);
-
-    return res.status(500).json({
-      error: "Voice generation failed."
-    });
-  }
-});
-
-// ==================================================
-// UPLOAD ERROR HANDLING
-// ==================================================
-
+// Upload and API error handling.
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
-    const message =
-      error.code === "LIMIT_FILE_SIZE"
-        ? "Each file must be 12 MB or smaller."
-        : error.code === "LIMIT_FILE_COUNT"
-          ? "You can attach up to 4 files."
-          : error.message;
-
     return res.status(400).json({
-      error: message
+      error:
+        error.code === "LIMIT_FILE_SIZE"
+          ? "Each file must be 12 MB or smaller."
+          : "You can attach up to four files."
     });
   }
 
@@ -1051,41 +583,40 @@ app.use((error, req, res, next) => {
 
   console.error("Server error:", error);
 
-  return res.status(500).json({
-    error: "An unexpected server error occurred."
+  res.status(500).json({
+    error: "Unexpected server error."
   });
 });
 
-// ==================================================
-// START NICOLA TESLA AI
-// ==================================================
+// Search engine files.
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send(
+    `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml`
+  );
+});
+
+app.get("/sitemap.xml", (req, res) => {
+  res.type("application/xml").send(
+    `<?xml version="1.0" encoding="UTF-8"?>` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
+    `<url><loc>${SITE_URL}/</loc></url>` +
+    `</urlset>`
+  );
+});
+
+// Website fallback.
+app.get("*", (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+});
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("-----------------------------------");
-  console.log("NICOLA TESLA AI SERVER");
-  console.log("-----------------------------------");
-
-  console.log("Port:", PORT);
-  console.log("Engine: Groq");
-  console.log("Model:", MODEL);
-
+  console.log(`NICOLA TESLA AI server listening on ${PORT}`);
+  console.log(`Public directory: ${PUBLIC_DIR}`);
+  console.log(`Firebase file exists: ${
+    fs.existsSync(path.join(PUBLIC_DIR, "firebase-auth.js"))
+  }`);
+  console.log(`Groq model: ${MODEL}`);
   console.log(
-    "Internet search:",
-    TAVILY_API_KEY ? "Enabled" : "Not configured"
+    `Web search: ${TAVILY_API_KEY ? "configured" : "not configured"}`
   );
-
-  console.log(
-    "ElevenLabs voice:",
-    ELEVENLABS_API_KEY ? "Configured" : "Not configured"
-  );
-
-  console.log(
-    "LiveAvatar:",
-    LIVEAVATAR_API_KEY ? "Configured" : "Not configured"
-  );
-
-  console.log("Flexatar asset directory: public/assets");
-  console.log("Website:", SITE_URL);
-
-  console.log("-----------------------------------");
 });
