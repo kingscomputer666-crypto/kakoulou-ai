@@ -1,8 +1,10 @@
+
 {
-  "name": "kakoulou-ai-website",
-  "version": "1.2.0",
+  "name": "nicola-tesla-ai",
+  "version": "2.0.0",
   "private": true,
-  "description": "Kakoulou AI website with Flexatar V2, voice and secure file uploads",
+  "description": "NICOLA TESLA AI - Intelligent AI assistant",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
@@ -14,7 +16,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "mammoth": "^1.9.0",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^1.4.5-lts.2",
     "pdf-parse": "^1.1.1"
   }
 }
