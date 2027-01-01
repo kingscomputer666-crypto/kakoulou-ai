@@ -5,7 +5,6 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  // Correct selectors matching the current index.html
   const chat = $("#chat");
   const form = $("#composer");
   const input = $("#message");
@@ -65,9 +64,7 @@
   let selectedFiles = [];
   let isSending = false;
 
-  // --------------------------------------------------
-  // SIDEBAR AND FIREBASE BUTTONS
-  // --------------------------------------------------
+  // SIDEBAR AND FIREBASE ACCOUNT BUTTONS
 
   function closeSidebar() {
     document.body.classList.remove("sidebar-open");
@@ -76,40 +73,35 @@
     if (button) button.setAttribute("aria-expanded", "false");
   }
 
-  function toggleSidebar() {
-    const opened = document.body.classList.toggle("sidebar-open");
-
-    const button = $("#menuToggle");
-    if (button) button.setAttribute("aria-expanded", String(opened));
-  }
-
   function setupSidebar() {
     const sidebar = $("#sidebar");
     const menuButton = $("#menuToggle");
-    const backdrop = $("#sidebarBackdrop");
 
     if (!sidebar || !menuButton) {
       console.error("Sidebar or menu button is missing.");
       return;
     }
 
-    // Remove any inline menu handler before installing one handler.
-    menuButton.removeAttribute("onclick");
+    // index.html already installs the menuToggle click handler.
+    // Do not install a second handler: two toggles cancel each other.
+    const syncMenuState = () => {
+      menuButton.setAttribute(
+        "aria-expanded",
+        String(document.body.classList.contains("sidebar-open"))
+      );
+    };
 
-    menuButton.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      toggleSidebar();
+    const menuObserver = new MutationObserver(syncMenuState);
+    menuObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"]
     });
-
-    backdrop?.addEventListener("click", closeSidebar);
+    syncMenuState();
 
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") closeSidebar();
     });
 
-    // Move the existing Firebase buttons into the sidebar.
-    // Their IDs remain unchanged, so firebase-auth.js continues working.
     let accountArea = $("#sidebarAccountControls");
 
     if (!accountArea) {
@@ -141,8 +133,6 @@
       accountArea.appendChild(button);
     });
 
-    // Firebase changes the hidden property when login state changes.
-    // Keep the moved buttons visible/hidden correctly.
     const syncButtons = () => {
       [login, register, logout].forEach(button => {
         if (button) button.style.display = button.hidden ? "none" : "block";
@@ -160,7 +150,6 @@
 
     syncButtons();
 
-    // Close the sidebar after choosing a sidebar item.
     sidebar.addEventListener("click", event => {
       const button = event.target.closest("button");
 
@@ -169,7 +158,6 @@
       }
     });
 
-    // Hide the original topbar account area after moving its buttons.
     const topbar = $(".topbar");
     if (topbar) {
       const actions = $$(".top-actions", topbar);
@@ -178,18 +166,17 @@
       }
     }
 
-    // Add a visible backdrop if the HTML doesn't already contain one.
     if (!$("#sidebarBackdrop")) {
-      const newBackdrop = document.createElement("div");
-      newBackdrop.id = "sidebarBackdrop";
-      newBackdrop.style.cssText =
+      const backdrop = document.createElement("div");
+      backdrop.id = "sidebarBackdrop";
+      backdrop.style.cssText =
         "display:none;position:fixed;inset:0;background:#0009;z-index:45;";
-      document.body.appendChild(newBackdrop);
-
-      newBackdrop.addEventListener("click", closeSidebar);
+      document.body.appendChild(backdrop);
+      backdrop.addEventListener("click", closeSidebar);
+    } else {
+      $("#sidebarBackdrop").addEventListener("click", closeSidebar);
     }
 
-    // Ensure mobile sidebar positioning works even if old CSS differs.
     const style = document.createElement("style");
     style.textContent = `
       @media(max-width:900px) {
@@ -261,9 +248,7 @@
     document.head.appendChild(style);
   }
 
-  // --------------------------------------------------
   // TEXT AND CHAT
-  // --------------------------------------------------
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => ({
@@ -323,9 +308,7 @@
     bubble.appendChild(button);
   }
 
-  // --------------------------------------------------
   // TESLA LIGHTNING EFFECT
-  // --------------------------------------------------
 
   function createLightningLayer() {
     if (!avatarBox) return null;
@@ -418,9 +401,7 @@
     }
   }
 
-  // --------------------------------------------------
   // SPEECH
-  // --------------------------------------------------
 
   function stopSpeaking() {
     if (currentAudio) {
@@ -524,9 +505,7 @@
     }
   }
 
-  // --------------------------------------------------
   // MICROPHONE
-  // --------------------------------------------------
 
   function setupMicrophone() {
     if (!form || !input) return;
@@ -609,9 +588,7 @@
     });
   }
 
-  // --------------------------------------------------
   // FILE ATTACHMENTS
-  // --------------------------------------------------
 
   function updateSelectedFiles() {
     if (!selectedFilesBox) return;
@@ -660,9 +637,7 @@
     fileInput.value = "";
   });
 
-  // --------------------------------------------------
   // SEND MESSAGE
-  // --------------------------------------------------
 
   async function submit(prefill) {
     const question = String(prefill ?? input?.value ?? "").trim();
@@ -747,7 +722,6 @@
 
       if (status) status.textContent = t("ready");
 
-      // Automatically speak the answer.
       speak(answer);
 
     } catch (error) {
@@ -762,9 +736,7 @@
     }
   }
 
-  // --------------------------------------------------
   // WELCOME SPEECH AND LANGUAGE
-  // --------------------------------------------------
 
   $("#speakWelcome")?.addEventListener("click", () => {
     speak(t("welcome"));
@@ -785,17 +757,13 @@
     if (status) status.textContent = t("ready");
   });
 
-  // --------------------------------------------------
   // SUGGESTED PROMPTS
-  // --------------------------------------------------
 
   $$("[data-prompt]").forEach(button => {
     button.addEventListener("click", () => submit(button.dataset.prompt));
   });
 
-  // --------------------------------------------------
   // CHAT FORM AND SIDEBAR CHAT CONTROLS
-  // --------------------------------------------------
 
   form?.addEventListener("submit", event => {
     event.preventDefault();
@@ -820,9 +788,7 @@
     closeSidebar();
   });
 
-  // --------------------------------------------------
   // RESTORE HISTORY
-  // --------------------------------------------------
 
   try {
     const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
@@ -844,9 +810,7 @@
     console.warn("Could not restore chat history.", error);
   }
 
-  // --------------------------------------------------
   // INITIALISE
-  // --------------------------------------------------
 
   setupSidebar();
   setupMicrophone();
