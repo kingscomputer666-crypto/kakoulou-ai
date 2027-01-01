@@ -4,8 +4,8 @@
 /*
  * NICOLA TESLA AI
  * Firebase Authentication
- * Email registration, login, Google login,
- * password reset, guest access and logout.
+ * Email/password, Google sign-in, guest access,
+ * password reset, persistent sessions and logout.
  */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -26,6 +26,7 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
+/* Firebase project configuration */
 const firebaseConfig = {
   apiKey: "AIzaSyArv_aJCC4uLjcyUIaR8jm-ta9LfsJCT48",
   authDomain: "nicola-tesla-ai.firebaseapp.com",
@@ -45,6 +46,7 @@ googleProvider.setCustomParameters({
 
 const $ = (id) => document.getElementById(id);
 
+/* Interface elements */
 const panel = $("authPanel");
 const form = $("authForm");
 const title = $("authTitle");
@@ -71,6 +73,11 @@ let currentUser = null;
 let guestMode = false;
 let authReady = false;
 
+/* Detect mobile browsers */
+const isMobile = () =>
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+/* Display messages */
 function showStatus(message, isError = false) {
   if (!status) return;
 
@@ -78,17 +85,17 @@ function showStatus(message, isError = false) {
   status.style.color = isError ? "#ff9999" : "#9de2ed";
 }
 
-function setBusy(busy, message = "") {
+/* Button loading state */
+function setBusy(busy) {
   if (submitButton) submitButton.disabled = busy;
   if (googleButton) googleButton.disabled = busy;
   if (guestButton) guestButton.disabled = busy;
-
-  if (message) showStatus(message);
 }
 
+/* Open login or registration */
 function openPanel(nextMode) {
   if (!panel) {
-    alert("Login panel could not be found. Please check index.html.");
+    alert("Login panel could not be found.");
     return;
   }
 
@@ -123,11 +130,6 @@ function openPanel(nextMode) {
     submitButton.textContent = "Log in";
     switchButton.textContent = "Create an account";
   }
-
-  panel.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
 }
 
 function closePanel() {
@@ -135,9 +137,8 @@ function closePanel() {
   showStatus("");
 }
 
+/* Friendly Firebase errors */
 function friendlyError(error) {
-  const code = error?.code || "";
-
   const messages = {
     "auth/email-already-in-use":
       "This email already has an account. Please log in.",
@@ -149,156 +150,73 @@ function friendlyError(error) {
       "Your password must contain at least 6 characters.",
 
     "auth/invalid-credential":
-      "The email or password is incorrect.",
+      "Your email or password is incorrect.",
+
+    "auth/user-disabled":
+      "This account has been disabled.",
 
     "auth/user-not-found":
       "No account was found with this email address.",
 
     "auth/wrong-password":
-      "The password is incorrect.",
-
-    "auth/user-disabled":
-      "This account has been disabled.",
-
-    "auth/popup-closed-by-user":
-      "Google login was cancelled. Please try again.",
-
-    "auth/popup-blocked":
-      "The browser blocked the Google login window. Try again.",
+      "Your password is incorrect.",
 
     "auth/unauthorized-domain":
       "This website domain is not authorized in Firebase.",
 
     "auth/network-request-failed":
-      "Network error. Check your internet connection.",
+      "Network error. Please check your internet connection.",
+
+    "auth/popup-blocked":
+      "Google sign-in pop-up was blocked. Please try again.",
+
+    "auth/popup-closed-by-user":
+      "The Google sign-in window closed before login completed.",
+
+    "auth/cancelled-popup-request":
+      "Another Google sign-in request is already running.",
+
+    "auth/operation-not-allowed":
+      "This sign-in method is not enabled in Firebase.",
 
     "auth/too-many-requests":
       "Too many attempts. Please wait and try again.",
 
-    "auth/operation-not-allowed":
-      "This login method is not enabled in Firebase.",
-
     "auth/account-exists-with-different-credential":
-      "An account with this email already uses another login method.",
+      "An account already exists with this email. Try logging in with your original method.",
 
-    "auth/invalid-api-key":
-      "The Firebase API key is invalid. Check the Firebase configuration.",
-
-    "auth/operation-not-supported-in-this-environment":
-      "This browser does not support this login method."
+    "auth/web-storage-unsupported":
+      "Your browser does not support the storage needed for login."
   };
 
-  return messages[code] ||
-    error?.message ||
+  return messages[error.code] ||
+    error.message ||
     "Something went wrong. Please try again.";
 }
 
-function updateAccountDisplay(user) {
-  if (user) {
-    currentUser = user;
-    guestMode = false;
-
-    if (accountInfo) {
-      accountInfo.textContent =
-        user.displayName || user.email || "Signed in";
-    }
-
-    if (logoutButton) logoutButton.hidden = false;
-    if (loginButton) loginButton.hidden = true;
-    if (registerButton) registerButton.hidden = true;
-
-    closePanel();
-  } else if (!guestMode) {
-    currentUser = null;
-
-    if (accountInfo) {
-      accountInfo.textContent = "Guest access";
-    }
-
-    if (logoutButton) logoutButton.hidden = true;
-    if (loginButton) loginButton.hidden = false;
-    if (registerButton) registerButton.hidden = false;
-  }
-
-  window.dispatchEvent(
-    new CustomEvent("nicola-auth-changed", {
-      detail: {
-        user: currentUser,
-        isGuest: guestMode,
-        ready: authReady
-      }
-    })
-  );
-}
-
-async function waitForAuthReady() {
-  if (authReady) return;
-
-  await new Promise((resolve) => {
-    const timeout = setTimeout(resolve, 10000);
-
-    const unsubscribe = onAuthStateChanged(auth, () => {
-      clearTimeout(timeout);
-      unsubscribe();
-      resolve();
-    });
-  });
-}
-
-/* Open login and registration */
-
-loginButton?.addEventListener("click", () => {
-  openPanel("login");
-});
-
-registerButton?.addEventListener("click", () => {
-  openPanel("register");
-});
-
-closeButton?.addEventListener("click", closePanel);
-
-switchButton?.addEventListener("click", () => {
-  openPanel(mode === "login" ? "register" : "login");
-});
-
-/* Email registration and login */
-
+/* Email/password account creation and login */
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!emailInput || !passwordInput || !submitButton) {
-    showStatus("The login form is incomplete.", true);
+  if (!authReady) {
+    showStatus("Authentication is still loading. Please wait.", true);
     return;
   }
 
   const email = emailInput.value.trim();
   const password = passwordInput.value;
-  const name = nameInput?.value.trim() || "";
 
-  if (!email || !password) {
-    showStatus("Enter your email and password.", true);
-    return;
-  }
-
-  if (password.length < 6) {
-    showStatus("Your password must contain at least 6 characters.", true);
-    return;
-  }
-
-  if (mode === "register" && !name) {
-    showStatus("Please enter your full name.", true);
-    nameInput?.focus();
-    return;
-  }
-
-  setBusy(true, mode === "register"
-    ? "Creating your account..."
-    : "Signing you in...");
+  setBusy(true);
+  showStatus("Please wait...");
 
   try {
-    await waitForAuthReady();
-
     if (mode === "register") {
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        throw new Error("Please enter your full name.");
+      }
+
       const result = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -323,15 +241,13 @@ form?.addEventListener("submit", async (event) => {
       currentUser = result.user;
       guestMode = false;
 
-      showStatus("You are now signed in.");
+      showStatus("You are now logged in.");
     }
 
-    updateAccountDisplay(currentUser);
-
     form.reset();
+    closePanel();
 
   } catch (error) {
-    console.error("NICOLA TESLA AI authentication error:", error);
     showStatus(friendlyError(error), true);
 
   } finally {
@@ -339,30 +255,42 @@ form?.addEventListener("submit", async (event) => {
   }
 });
 
-/* Google login */
+/*
+ * Google sign-in:
+ * Android and mobile browsers use redirect.
+ * Desktop browsers use a pop-up.
+ */
+async function googleSignIn() {
+  if (!authReady) {
+    showStatus("Authentication is still loading. Please wait.", true);
+    return;
+  }
 
-googleButton?.addEventListener("click", async () => {
-  setBusy(true, "Connecting to Google...");
+  setBusy(true);
+  showStatus("Connecting to Google...");
 
   try {
-    await waitForAuthReady();
+    if (isMobile()) {
+      await signInWithRedirect(auth, googleProvider);
+      return;
+    }
 
-    const result = await signInWithPopup(
-      auth,
-      googleProvider
-    );
+    const result = await signInWithPopup(auth, googleProvider);
 
     currentUser = result.user;
     guestMode = false;
 
-    updateAccountDisplay(currentUser);
     closePanel();
 
   } catch (error) {
-    console.error("Google login error:", error);
+    console.error("Google sign-in error:", error);
 
-    if (error.code === "auth/popup-blocked") {
+    if (
+      error.code === "auth/popup-blocked" ||
+      error.code === "auth/popup-closed-by-user"
+    ) {
       try {
+        showStatus("Opening secure Google sign-in...");
         await signInWithRedirect(auth, googleProvider);
         return;
       } catch (redirectError) {
@@ -372,37 +300,13 @@ googleButton?.addEventListener("click", async () => {
       showStatus(friendlyError(error), true);
     }
 
-  } finally {
     setBusy(false);
   }
-});
+}
 
-/* Password reset */
-
-forgotButton?.addEventListener("click", async () => {
-  const email = emailInput?.value.trim();
-
-  if (!email) {
-    showStatus("Enter your email address first.", true);
-    emailInput?.focus();
-    return;
-  }
-
-  try {
-    await sendPasswordResetEmail(auth, email);
-
-    showStatus(
-      "Password reset email sent. Please check your inbox."
-    );
-
-  } catch (error) {
-    console.error("Password reset error:", error);
-    showStatus(friendlyError(error), true);
-  }
-});
+googleButton?.addEventListener("click", googleSignIn);
 
 /* Guest access */
-
 guestButton?.addEventListener("click", () => {
   guestMode = true;
   currentUser = null;
@@ -416,20 +320,28 @@ guestButton?.addEventListener("click", () => {
   if (registerButton) registerButton.hidden = false;
 
   closePanel();
+});
 
-  window.dispatchEvent(
-    new CustomEvent("nicola-auth-changed", {
-      detail: {
-        user: null,
-        isGuest: true,
-        ready: true
-      }
-    })
-  );
+/* Password reset */
+forgotButton?.addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+
+  if (!email) {
+    showStatus("Enter your email address first.", true);
+    emailInput.focus();
+    return;
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showStatus("Password reset email sent. Please check your inbox.");
+
+  } catch (error) {
+    showStatus(friendlyError(error), true);
+  }
 });
 
 /* Logout */
-
 logoutButton?.addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -437,61 +349,114 @@ logoutButton?.addEventListener("click", async () => {
     guestMode = false;
     currentUser = null;
 
-    updateAccountDisplay(null);
+    if (accountInfo) {
+      accountInfo.textContent = "Guest access";
+    }
+
+    logoutButton.hidden = true;
+
+    if (loginButton) loginButton.hidden = false;
+    if (registerButton) registerButton.hidden = false;
+
     openPanel("login");
 
   } catch (error) {
-    console.error("Logout error:", error);
     showStatus(friendlyError(error), true);
   }
 });
 
-/* Restore login state when the page opens */
-
-onAuthStateChanged(auth, (user) => {
-  authReady = true;
-
-  if (user) {
-    updateAccountDisplay(user);
-  } else {
-    updateAccountDisplay(null);
-  }
+/* Interface buttons */
+loginButton?.addEventListener("click", () => {
+  openPanel("login");
 });
 
-/* Complete Google redirect login if the browser used redirect */
+registerButton?.addEventListener("click", () => {
+  openPanel("register");
+});
 
-getRedirectResult(auth)
-  .then((result) => {
-    if (result?.user) {
-      currentUser = result.user;
+closeButton?.addEventListener("click", closePanel);
+
+switchButton?.addEventListener("click", () => {
+  openPanel(mode === "login" ? "register" : "login");
+});
+
+/* Google redirect result and Firebase session */
+async function initializeAuthentication() {
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+
+    /*
+     * Check whether Google has returned from redirect.
+     * A null result is normal when no redirect was started.
+     */
+    const redirectResult = await getRedirectResult(auth);
+
+    if (redirectResult?.user) {
+      currentUser = redirectResult.user;
       guestMode = false;
-      updateAccountDisplay(currentUser);
+
+      closePanel();
+
+      console.log("Google sign-in completed successfully.");
     }
-  })
-  .catch((error) => {
-    console.error("Google redirect login error:", error);
-    showStatus(friendlyError(error), true);
-  });
 
-/* Public interface for the AI application */
+    authReady = true;
 
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+
+      if (user) {
+        guestMode = false;
+
+        if (accountInfo) {
+          accountInfo.textContent =
+            user.displayName || user.email || "Signed in";
+        }
+
+        if (logoutButton) logoutButton.hidden = false;
+        if (loginButton) loginButton.hidden = true;
+        if (registerButton) registerButton.hidden = true;
+
+      } else if (!guestMode) {
+        if (accountInfo) {
+          accountInfo.textContent = "Guest access";
+        }
+
+        if (logoutButton) logoutButton.hidden = true;
+        if (loginButton) loginButton.hidden = false;
+        if (registerButton) registerButton.hidden = false;
+      }
+    });
+
+    console.log("NICOLA TESLA AI authentication initialized.");
+
+  } catch (error) {
+    authReady = true;
+
+    console.error("Firebase initialization error:", error);
+
+    showStatus(
+      "Authentication error: " + friendlyError(error),
+      true
+    );
+  }
+}
+
+/* Public authentication interface for the AI application */
 window.NicolaTeslaAuth = {
   getCurrentUser: () => currentUser,
 
   isGuest: () => guestMode,
 
-  isReady: () => authReady,
-
   getIdToken: async () => {
-    return currentUser
-      ? await currentUser.getIdToken()
-      : null;
+    return currentUser ? currentUser.getIdToken() : null;
   },
 
   logout: async () => {
     guestMode = false;
+    currentUser = null;
     await signOut(auth);
   }
 };
 
-console.log("NICOLA TESLA AI authentication module loaded.");
+initializeAuthentication();
