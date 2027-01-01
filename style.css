@@ -1,8 +1,4 @@
 
-/* =========================================
-   NICOLA TESLA AI - COMPLETE DESIGN
-========================================= */
-
 :root {
   --background: #061725;
   --panel: #0b263a;
@@ -41,6 +37,12 @@ textarea {
 
 button {
   cursor: pointer;
+  transition: filter .2s ease, transform .2s ease;
+}
+
+button:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
 }
 
 .shell {
@@ -133,7 +135,7 @@ button {
   }
 }
 
-/* Old Flexatar canvas remains available */
+/* FLEXATAR ELEMENTS */
 
 #flexatarCanvas,
 #flexatarStatus,
@@ -241,7 +243,7 @@ button {
   color: #e5f7ff;
 }
 
-/* SMALL TESLA AVATAR BESIDE ANSWERS */
+/* TESLA AVATAR BESIDE AI ANSWERS */
 
 .chat-avatar {
   width: 48px;
@@ -390,11 +392,6 @@ button {
   color: white;
 }
 
-.speaker-button:hover,
-#speakWelcome:hover {
-  background: #11758a;
-}
-
 /* MESSAGE COMPOSER */
 
 #composer {
@@ -455,17 +452,6 @@ footer {
   text-align: center;
   color: #82aabd;
   font-size: 13px;
-}
-
-/* GENERAL BUTTONS */
-
-button {
-  transition: filter .2s ease, transform .2s ease;
-}
-
-button:hover {
-  filter: brightness(1.15);
-  transform: translateY(-1px);
 }
 
 /* MOBILE / ANDROID */
