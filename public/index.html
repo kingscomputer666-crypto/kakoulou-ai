@@ -3,690 +3,440 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#06111f">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
   <meta name="description" content="NICOLA TESLA AI — Your intelligent AI assistant.">
-  <meta name="msvalidate.01" content="BEC3F8CE9D7173B548C1BE36FD4463CE">
   <title>NICOLA TESLA AI</title>
 
   <style>
     :root {
-      --bg: #06111f;
-      --panel: rgba(13, 30, 50, .92);
-      --line: rgba(105, 190, 225, .2);
-      --cyan: #38d9e8;
-      --blue: #477bff;
-      --text: #f2f8ff;
-      --muted: #9db1c8;
+      --bg:#101522;
+      --sidebar:#0b101b;
+      --panel:#171e2c;
+      --panel2:#202a3a;
+      --border:#2b3547;
+      --text:#edf3fb;
+      --muted:#91a0b5;
+      --accent:#4e91ff;
+      --accent2:#35d5d0;
     }
-
-    * { box-sizing: border-box; }
-
+    * { box-sizing:border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--text);
-      font-family: Inter, Arial, sans-serif;
-      background:
-        radial-gradient(ellipse at 50% 0%, #163d62 0%, transparent 48%),
-        radial-gradient(ellipse at 90% 60%, #102b4b 0%, transparent 40%),
-        linear-gradient(145deg, #040b15, #08182a 55%, #06111f);
+      margin:0;
+      min-height:100vh;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,Arial,sans-serif;
+    }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    [hidden] { display:none!important; }
+
+    .app { display:flex; min-height:100vh; }
+    .sidebar {
+      width:260px;
+      flex-shrink:0;
+      background:var(--sidebar);
+      border-right:1px solid var(--border);
+      padding:18px 13px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:11px;
+      padding:7px;
+    }
+    .brand-mark {
+      width:39px;height:39px;
+      display:grid;place-items:center;
+      border-radius:13px;
+      background:linear-gradient(135deg,#35d5d0,#477bff);
+      font-size:23px;font-weight:800;
+    }
+    .brand-name { font-weight:800;letter-spacing:1px;font-size:14px; }
+    .brand-sub { color:var(--muted);font-size:11px;margin-top:3px; }
+
+    .side-button {
+      width:100%;
+      padding:12px;
+      border:1px solid var(--border);
+      border-radius:11px;
+      background:var(--panel);
+      color:var(--text);
+      text-align:left;
+    }
+    .side-button:hover { background:var(--panel2); }
+    .side-heading {
+      color:var(--muted);
+      font-size:11px;
+      letter-spacing:1.2px;
+      padding:4px 9px;
+      text-transform:uppercase;
+    }
+    #historyList {
+      display:flex;flex-direction:column;gap:5px;
+      overflow:auto;
+    }
+    .history-item {
+      padding:10px;border:0;border-radius:9px;
+      background:transparent;color:#bdc9d8;
+      text-align:left;overflow:hidden;text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    .history-item:hover { background:var(--panel); }
+    .side-bottom { margin-top:auto; }
+    .account-small {
+      padding:12px;border:1px solid var(--border);
+      border-radius:12px;background:var(--panel);
+      overflow-wrap:anywhere;font-size:12px;color:var(--muted);
     }
 
-    button, input, select { font: inherit; }
-    button { cursor: pointer; }
-
-    .shell {
-      width: min(940px, 94%);
-      margin: auto;
-      padding: 20px 0 40px;
+    .main {
+      min-width:0;flex:1;
+      display:flex;flex-direction:column;
+      min-height:100vh;
     }
-
     .topbar {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      padding: 12px 4px 20px;
-      border-bottom: 1px solid var(--line);
+      height:65px;flex-shrink:0;
+      display:flex;align-items:center;
+      justify-content:space-between;
+      padding:0 24px;
+      border-bottom:1px solid var(--border);
     }
-
-    .logo {
-      width: 54px;
-      height: 54px;
-      display: grid;
-      place-items: center;
-      border-radius: 17px;
-      background: linear-gradient(135deg, var(--cyan), var(--blue));
-      color: white;
-      font-size: 30px;
-      font-weight: 800;
-      box-shadow: 0 8px 30px #2689ff40;
+    .top-title { font-weight:700;font-size:15px; }
+    .top-actions { display:flex;align-items:center;gap:9px; }
+    .top-button {
+      border:1px solid var(--border);
+      background:var(--panel);color:var(--text);
+      padding:9px 13px;border-radius:10px;
     }
-
-    .topbar h1 {
-      margin: 0;
-      font-size: 21px;
-      letter-spacing: 2px;
+    .workspace {
+      width:min(920px,100%);
+      margin:0 auto;
+      padding:35px 24px 24px;
+      flex:1;display:flex;flex-direction:column;
     }
-
-    .topbar p {
-      margin: 5px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .account-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 15px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .account-info {
-      color: #b7cce0;
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-
-    .account-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .small-button {
-      border: 1px solid #3c7196;
-      border-radius: 24px;
-      padding: 9px 15px;
-      background: #102b45;
-      color: white;
-      transition: .2s;
-    }
-
-    .small-button:hover {
-      border-color: var(--cyan);
-      background: #173b59;
-    }
-
-    /* Professional authentication panel */
-    .auth-panel {
-      position: relative;
-      width: min(100%, 470px);
-      margin: 30px auto;
-      padding: 30px 27px 24px;
-      border: 1px solid rgba(100, 190, 235, .3);
-      border-radius: 25px;
-      background:
-        linear-gradient(145deg, rgba(20, 43, 69, .98), rgba(7, 20, 36, .98));
-      box-shadow:
-        0 25px 80px #0008,
-        0 0 35px #1688ff12,
-        inset 0 1px 0 #ffffff12;
-      backdrop-filter: blur(18px);
-    }
-
-    .auth-brand {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-
-    .auth-mark {
-      width: 58px;
-      height: 58px;
-      display: grid;
-      place-items: center;
-      margin: 0 auto 15px;
-      border-radius: 19px;
-      color: white;
-      font-size: 30px;
-      font-weight: 800;
-      background: linear-gradient(135deg, #2bd5df, #416cff);
-      box-shadow: 0 8px 30px #2b9dff40;
-    }
-
-    .auth-brand h2 {
-      margin: 0;
-      font-size: 23px;
-      letter-spacing: .3px;
-    }
-
-    .auth-brand p {
-      margin: 9px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .auth-form {
-      display: grid;
-      gap: 13px;
-    }
-
-    .field-label {
-      display: block;
-      margin: 2px 0 -7px;
-      color: #c3d4e7;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .auth-form input {
-      width: 100%;
-      min-width: 0;
-      padding: 15px 16px;
-      border: 1px solid #34516e;
-      border-radius: 13px;
-      background: #071729;
-      color: white;
-      outline: none;
-      transition: border-color .2s, box-shadow .2s;
-    }
-
-    .auth-form input::placeholder { color: #8299b0; }
-
-    .auth-form input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px #38d9e81c;
-    }
-
-    .password-wrap {
-      position: relative;
-    }
-
-    .password-wrap input { padding-right: 75px; }
-
-    .password-toggle {
-      position: absolute;
-      right: 9px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: 0;
-      background: transparent;
-      color: #75dce8;
-      padding: 8px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .primary-button,
-    .google-button,
-    .guest-button {
-      width: 100%;
-      min-height: 49px;
-      padding: 13px 15px;
-      border-radius: 13px;
-      font-weight: 700;
-      transition: transform .18s, filter .18s;
-    }
-
-    .primary-button:hover,
-    .google-button:hover,
-    .guest-button:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
-
-    .primary-button {
-      margin-top: 4px;
-      border: 0;
-      color: white;
-      background: linear-gradient(110deg, #13bfcf, #477bff);
-      box-shadow: 0 8px 24px #246dff30;
-    }
-
-    .primary-button:disabled {
-      opacity: .6;
-      cursor: wait;
-      transform: none;
-    }
-
-    .google-button {
-      border: 1px solid #dce5ef;
-      background: #fff;
-      color: #202b3a;
-    }
-
-    .google-symbol {
-      display: inline-grid;
-      place-items: center;
-      width: 21px;
-      height: 21px;
-      margin-right: 9px;
-      border-radius: 50%;
-      color: #4285f4;
-      font-size: 17px;
-      font-weight: 800;
-      background: white;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 3px 0;
-      color: #8297ad;
-      font-size: 12px;
-    }
-
-    .divider::before,
-    .divider::after {
-      content: "";
-      height: 1px;
-      flex: 1;
-      background: #31475e;
-    }
-
-    .guest-button {
-      border: 1px solid #34516e;
-      color: #c8d8e9;
-      background: #10243a;
-    }
-
-    .auth-links {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    .auth-links button {
-      border: 0;
-      padding: 3px 0;
-      background: transparent;
-      color: #65dce8;
-      font-size: 13px;
-    }
-
-    #authStatus {
-      min-height: 22px;
-      margin-top: 16px;
-      color: #a9d8e8;
-      text-align: center;
-      font-size: 13px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-
-    .auth-legal {
-      margin-top: 17px;
-      color: #8196ad;
-      font-size: 11px;
-      line-height: 1.6;
-      text-align: center;
-    }
-
-    .auth-legal a {
-      color: #8bdce8;
-      text-decoration: none;
-    }
-
     .welcome {
-      padding: 34px 12px;
-      text-align: center;
+      text-align:center;
+      padding:18px 10px 24px;
     }
-
-    .hero-banner {
-      display: block;
-      width: min(100%, 520px);
-      margin: 0 auto 24px;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      background: linear-gradient(145deg, #102d49, #071522);
-      box-shadow: 0 15px 45px #0006;
-      transition: transform .35s ease, filter .35s ease;
+    .welcome h1 {
+      font-size:clamp(27px,4vw,39px);
+      margin:12px 0;
+      letter-spacing:-1px;
     }
-
-    .hero-banner.is-speaking {
-      animation: tesla-speaking 1.4s ease-in-out infinite;
+    .welcome p { color:var(--muted);line-height:1.6; }
+    .avatar-box {
+      width:min(100%,290px);
+      margin:0 auto 15px;
+      padding:8px;
+      border:1px solid var(--border);
+      border-radius:20px;
+      background:var(--panel);
     }
-
     #kakoulouFlexatarCanvas {
-      display: block;
-      width: 100%;
-      height: 390px;
-      border-radius: 16px;
-      background: radial-gradient(ellipse at 50% 35%, #164e67, #071d2c 72%);
+      width:100%;height:230px;display:block;
+      border-radius:14px;
+      background:radial-gradient(ellipse,#164e67,#071d2c);
     }
-
     #kakoulouFlexatarStatus {
-      min-height: 22px;
-      margin: 10px auto 0;
-      color: #9cc8d8;
-      font-size: 13px;
+      color:var(--muted);font-size:11px;
+      padding:7px 0 2px;
     }
-
-    .powered-by-flexatar {
-      margin-top: 10px;
-      color: #789dad;
-      font-size: 11px;
-    }
-
-    @keyframes tesla-speaking {
-      0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
-      50% { transform: translateY(-4px) scale(1.012); filter: brightness(1.06); }
-    }
-
-    .welcome h2 {
-      font-size: clamp(27px, 5vw, 39px);
-      margin: 15px 0;
-    }
-
-    .welcome p {
-      color: #b7d4e4;
-      font-size: 18px;
-      line-height: 1.6;
-    }
-
     #speakWelcome {
-      padding: 13px 22px;
-      border: 1px solid #37d9d0;
-      border-radius: 30px;
-      background: #0c6075;
-      color: white;
+      border:1px solid #347a91;
+      border-radius:22px;padding:10px 16px;
+      background:#12374b;color:white;
     }
-
-    .language-area {
-      margin: 24px auto 10px;
-      max-width: 340px;
-    }
-
-    .language-label {
-      display: block;
-      margin-bottom: 10px;
-      color: #b7d4e4;
-      font-size: 15px;
-    }
-
-    #languageSelect {
-      width: 100%;
-      padding: 14px 18px;
-      border: 1px solid #40cfc6;
-      border-radius: 25px;
-      background: #103750;
-      color: #e8f7ff;
-      font-size: 17px;
-    }
-
     .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 30px;
+      display:flex;justify-content:center;
+      flex-wrap:wrap;gap:9px;margin-top:22px;
     }
-
     .suggestions button {
-      padding: 13px 19px;
-      border: 1px solid #39718b;
-      border-radius: 30px;
-      background: #103750;
-      color: #d9f2ff;
+      border:1px solid var(--border);
+      border-radius:22px;padding:10px 14px;
+      background:var(--panel);color:#d8e5f5;
     }
+    .suggestions button:hover { border-color:var(--accent); }
 
-    .chat {
-      min-height: 180px;
-      padding: 20px 0;
+    #chat {
+      display:flex;flex-direction:column;gap:18px;
+      flex:1;min-height:180px;
+      padding:12px 0 22px;
+      overflow-y:auto;
     }
-
-    #messages {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
     .bubble {
-      max-width: 90%;
-      padding: 15px 18px;
-      border-radius: 18px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      max-width:88%;padding:15px 18px;
+      border-radius:17px;line-height:1.65;
+      overflow-wrap:anywhere;white-space:pre-wrap;
     }
-
     .bubble.user {
-      align-self: flex-end;
-      background: #126d91;
-      color: white;
+      align-self:flex-end;background:#244d82;
     }
-
     .bubble.assistant {
-      align-self: flex-start;
-      background: #123b51;
-      color: #e8f7ff;
+      align-self:flex-start;background:var(--panel);
+      border:1px solid var(--border);
     }
+    .bubble a { color:#7fc2ff; }
+    .bubble pre {
+      white-space:pre-wrap;overflow:auto;
+      padding:12px;background:#080d16;border-radius:9px;
+    }
+    .speaker {
+      display:block;margin-top:12px;
+      padding:7px 11px;border:1px solid var(--border);
+      border-radius:18px;background:var(--panel2);
+      color:var(--text);
+    }
+    .source-list { display:grid;gap:7px;margin-top:13px; }
+    .source-list a { font-size:13px; }
+    .file-note { margin-top:9px;color:#b9d8ef;font-size:12px; }
 
-    #composer { display: flex; gap: 10px; }
-
+    .composer-wrap {
+      position:sticky;bottom:0;
+      padding:14px 0 8px;
+      background:linear-gradient(transparent,var(--bg) 15%);
+    }
+    .composer {
+      padding:10px;
+      border:1px solid #3a465a;
+      border-radius:19px;
+      background:var(--panel);
+      box-shadow:0 10px 35px #0003;
+    }
     #message {
-      flex: 1;
-      min-width: 0;
-      padding: 15px 18px;
-      border: 1px solid #39718b;
-      border-radius: 18px;
-      background: #061b2b;
-      color: white;
-      outline: none;
+      width:100%;min-height:54px;
+      resize:vertical;max-height:180px;
+      border:0;outline:0;
+      background:transparent;color:var(--text);
+      padding:12px;font-size:16px;
     }
-
-    #message:focus { border-color: #42e1d3; }
-    #message::placeholder { color: #9ab9c9; }
-
+    #message::placeholder { color:#8392a8; }
+    .composer-tools {
+      display:flex;align-items:center;
+      justify-content:space-between;gap:8px;
+      flex-wrap:wrap;padding:5px 3px 2px;
+    }
+    .tool-group { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+    .tool-button {
+      padding:9px 12px;border:1px solid var(--border);
+      border-radius:10px;background:var(--panel2);
+      color:#dce7f5;font-size:12px;
+    }
     #send {
-      min-width: 112px;
-      padding: 15px 20px;
-      border: none;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #11b9c9, #3978db);
-      color: white;
+      padding:10px 19px;border:0;border-radius:11px;
+      color:white;font-weight:700;
+      background:linear-gradient(120deg,#19bfc9,#477bff);
     }
-
-    #send:disabled {
-      opacity: .5;
-      cursor: wait;
+    #send:disabled { opacity:.5;cursor:wait; }
+    #fileInput { display:none; }
+    #selectedFiles { display:flex;flex-wrap:wrap;gap:7px;padding:5px; }
+    .file-chip {
+      padding:6px 9px;border-radius:9px;
+      background:#26364b;color:#dcecff;font-size:12px;
     }
-
+    .file-chip button {
+      margin-left:7px;border:0;background:transparent;color:white;
+    }
     #status {
-      min-height: 22px;
-      margin-top: 12px;
-      color: #91c6d9;
-      font-size: 13px;
+      min-height:20px;text-align:center;
+      color:var(--muted);font-size:12px;margin-top:9px;
+    }
+    .disclaimer {
+      text-align:center;color:#738198;
+      font-size:11px;padding:12px 0 4px;
     }
 
-    .speaker-button {
-      display: block;
-      margin-top: 12px;
-      padding: 8px 13px;
-      border: 1px solid #40cfc6;
-      border-radius: 20px;
-      background: #0d5264;
-      color: white;
+    .auth-panel {
+      position:fixed;z-index:20;inset:0;
+      display:grid;place-items:center;
+      padding:18px;background:#000a;
+      overflow:auto;
     }
-
-    footer {
-      padding-top: 25px;
-      text-align: center;
-      color: #82aabd;
-      font-size: 13px;
+    .auth-card {
+      width:min(440px,100%);
+      padding:27px;border:1px solid #34445a;
+      border-radius:22px;background:#151e2c;
+      box-shadow:0 25px 90px #0009;
     }
-
-    [hidden] { display: none !important; }
-
-    @media (max-width: 550px) {
-      .shell { width: 92%; }
-      .topbar h1 { font-size: 18px; }
-      .topbar p { font-size: 12px; }
-      .auth-panel { padding: 25px 19px 21px; }
-      .auth-brand h2 { font-size: 21px; }
-      .welcome { padding-top: 30px; }
-      #composer { flex-direction: column; }
-      #message, #send { width: 100%; }
-      #send { min-height: 54px; }
-      .bubble { max-width: 100%; }
-      .hero-banner { width: 100%; }
-      #kakoulouFlexatarCanvas { height: 340px; }
+    .auth-card h2 { margin:0 0 8px; }
+    .auth-card p { color:var(--muted);font-size:13px;line-height:1.5; }
+    .auth-card label {
+      display:block;margin:14px 0 6px;
+      color:#c6d3e4;font-size:12px;
     }
+    .auth-card input {
+      width:100%;padding:13px;
+      border:1px solid #3a4b63;border-radius:10px;
+      background:#0d1522;color:white;
+    }
+    .auth-primary,.google-button,.guest-button {
+      width:100%;padding:13px;margin-top:13px;
+      border-radius:11px;font-weight:700;
+    }
+    .auth-primary {
+      border:0;color:white;
+      background:linear-gradient(120deg,#19bfc9,#477bff);
+    }
+    .google-button {
+      border:1px solid #d5deea;background:white;color:#1b2736;
+    }
+    .guest-button {
+      border:1px solid var(--border);
+      background:var(--panel2);color:white;
+    }
+    .auth-links {
+      display:flex;justify-content:space-between;
+      gap:8px;flex-wrap:wrap;margin-top:14px;
+    }
+    .auth-links button {
+      border:0;background:transparent;color:#73c9ed;
+      font-size:12px;padding:5px 0;
+    }
+    #authStatus {
+      min-height:22px;margin-top:12px;
+      color:#9bd8e8;font-size:12px;
+      overflow-wrap:anywhere;
+    }
+    .mobile-menu { display:none; }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
+    @media(max-width:760px) {
+      .sidebar {
+        position:fixed;z-index:10;top:0;bottom:0;left:0;
+        transform:translateX(-105%);
+        transition:transform .2s;width:275px;
+        box-shadow:15px 0 45px #0007;
       }
+      body.sidebar-open .sidebar { transform:translateX(0); }
+      .mobile-menu { display:inline-block; }
+      .topbar { padding:0 13px; }
+      .workspace { padding:20px 14px; }
+      .welcome { padding-top:10px; }
+      .bubble { max-width:96%; }
     }
   </style>
 </head>
 
 <body>
-  <main class="shell">
-
-    <header class="topbar">
-      <div class="logo">N</div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">N</div>
       <div>
-        <h1>NICOLA TESLA AI</h1>
-        <p>Your intelligent AI assistant</p>
+        <div class="brand-name">NICOLA TESLA AI</div>
+        <div class="brand-sub">Think beyond the ordinary</div>
+      </div>
+    </div>
+
+    <button class="side-button" id="newChat" type="button">＋ New chat</button>
+    <div class="side-heading">Your conversations</div>
+    <div id="historyList"></div>
+
+    <div class="side-bottom">
+      <button class="side-button" id="clearChat" type="button">Clear conversation</button>
+      <div class="account-small" id="accountInfo">Guest access</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-actions">
+        <button class="top-button mobile-menu" id="menuToggle" type="button">☰</button>
+        <div class="top-title">NICOLA TESLA AI</div>
+      </div>
+      <div class="top-actions">
+        <button class="top-button" id="openLogin" type="button">Log in</button>
+        <button class="top-button" id="openRegister" type="button">Create account</button>
+        <button class="top-button" id="logoutButton" type="button" hidden>Log out</button>
       </div>
     </header>
 
-    <section class="account-bar">
-      <div class="account-info" id="accountInfo">Guest access</div>
-      <div class="account-actions">
-        <button class="small-button" id="openLogin" type="button">Log in</button>
-        <button class="small-button" id="openRegister" type="button">Create account</button>
-        <button class="small-button" id="logoutButton" type="button" hidden>Log out</button>
-      </div>
-    </section>
-
-    <section class="auth-panel" id="authPanel" hidden>
-      <div class="auth-brand">
-        <div class="auth-mark">N</div>
-        <h2 id="authTitle">Welcome back</h2>
-        <p id="authDescription">Sign in to continue to NICOLA TESLA AI.</p>
-      </div>
-
-      <form class="auth-form" id="authForm">
-        <label class="field-label" for="authName" id="nameLabel" hidden>Full name</label>
-        <input id="authName" type="text" placeholder="Your full name"
-          autocomplete="name" hidden>
-
-        <label class="field-label" for="authEmail">Email address</label>
-        <input id="authEmail" type="email" placeholder="name@example.com"
-          autocomplete="email" required>
-
-        <label class="field-label" for="authPassword">Password</label>
-        <div class="password-wrap">
-          <input id="authPassword" type="password" placeholder="Enter your password"
-            autocomplete="current-password" minlength="6" required>
-          <button class="password-toggle" id="togglePassword" type="button"
-            aria-label="Show password">Show</button>
+    <div class="workspace">
+      <section class="welcome" id="welcomeCard">
+        <div class="avatar-box">
+          <canvas id="kakoulouFlexatarCanvas" aria-label="NICOLA TESLA AI avatar"></canvas>
+          <div id="kakoulouFlexatarStatus">Welcome to NICOLA TESLA AI</div>
         </div>
+        <h1>How can I help you today?</h1>
+        <p>Explore ideas. Discover answers. Build something extraordinary.</p>
+        <button id="speakWelcome" type="button">🔊 Hear the welcome</button>
 
-        <button class="primary-button" id="authSubmit" type="submit">Log in</button>
-
-        <div class="divider">OR</div>
-
-        <button class="google-button" id="googleLogin" type="button">
-          <span class="google-symbol">G</span> Continue with Google
-        </button>
-
-        <button class="guest-button" id="guestLogin" type="button">
-          Continue as guest
-        </button>
-      </form>
-
-      <div class="auth-links">
-        <button id="forgotPassword" type="button">Forgot password?</button>
-        <button id="switchAuthMode" type="button">Create an account</button>
-        <button id="closeAuth" type="button">Close</button>
-      </div>
-
-      <div id="authStatus" role="status" aria-live="polite"></div>
-
-      <div class="auth-legal">
-        By continuing, you agree to use NICOLA TESLA AI responsibly.
-        Please review our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
-      </div>
-    </section>
-
-    <section class="welcome" id="welcome">
-      <div class="hero-banner" id="kakoulouPortrait">
-        <canvas id="kakoulouFlexatarCanvas"
-          aria-label="NICOLA TESLA AI digital avatar"></canvas>
-        <div id="kakoulouFlexatarStatus" role="status" aria-live="polite">
-          Loading digital avatar…
+        <div class="suggestions">
+          <button type="button" data-prompt="Tell me something interesting">✦ Surprise me</button>
+          <button type="button" data-prompt="Help me research a subject">⌕ Research</button>
+          <button type="button" data-prompt="Help me build an app">⌘ Build an app</button>
+          <button type="button" data-prompt="Explain a difficult subject simply">✧ Explain something</button>
         </div>
+      </section>
+
+      <section id="chat" aria-live="polite"></section>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <form id="composer">
+            <textarea id="message" rows="1" placeholder="Ask NICOLA TESLA AI anything…" required></textarea>
+            <div id="selectedFiles"></div>
+            <div class="composer-tools">
+              <div class="tool-group">
+                <label class="tool-button" for="fileInput">＋ Attach files</label>
+                <input id="fileInput" type="file" multiple
+                  accept=".pdf,.docx,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.webp">
+                <label class="tool-button">
+                  <input id="webSearch" type="checkbox"> Search the web
+                </label>
+                <select id="language" class="tool-button" aria-label="Language">
+                  <option value="en">English</option>
+                  <option value="el">Ελληνικά</option>
+                </select>
+              </div>
+              <button id="send" type="submit">Send ↑</button>
+            </div>
+          </form>
+        </div>
+        <div id="status">Ready when you are.</div>
+        <div class="disclaimer">AI can make mistakes. Check important information.</div>
       </div>
-
-      <h2>NICOLA TESLA AI welcomes you!</h2>
-      <p>Your intelligent assistant. Ask questions, explore ideas and discover information.</p>
-
-      <button id="speakWelcome" type="button">
-        🔊 Enable sound / Hear welcome
-      </button>
-
-      <div class="powered-by-flexatar">Powered by Flexatar</div>
-
-      <div class="language-area">
-        <label class="language-label" for="languageSelect">
-          🌐 Choose language / Επιλέξτε γλώσσα
-        </label>
-        <select id="languageSelect" aria-label="Choose language">
-          <option value="el">🇬🇷 Ελληνικά</option>
-          <option value="en">🇬🇧 English</option>
-          <option value="zh">🇨🇳 中文</option>
-          <option value="ru">🇷🇺 Русский</option>
-          <option value="uk">🇺🇦 Українська</option>
-          <option value="it">🇮🇹 Italiano</option>
-          <option value="es">🇪🇸 Español</option>
-        </select>
-      </div>
-
-      <div class="suggestions">
-        <button type="button" data-prompt="Tell me something interesting">Tell me something</button>
-        <button type="button" data-prompt="Help me solve a problem">Help me</button>
-        <button type="button" data-prompt="Teach me something new">Teach me something</button>
-      </div>
-    </section>
-
-    <section class="chat" id="chat">
-      <div id="messages" aria-live="polite"></div>
-
-      <form id="composer">
-        <input id="message" type="text"
-          placeholder="Ask NICOLA TESLA AI..."
-          autocomplete="off" required>
-        <button id="send" type="submit">Send</button>
-      </form>
-
-      <div id="status">Ready to help you.</div>
-    </section>
-
-    <footer>
-      <p>© 2027 NICOLA TESLA AI. All rights reserved.</p>
-    </footer>
-
+      <footer class="disclaimer">© <span id="year">2027</span> NICOLA TESLA AI</footer>
+    </div>
   </main>
+</div>
 
-  <script type="module" src="/firebase-auth.js"></script>
-  <script type="module" src="/app.js"></script>
+<section class="auth-panel" id="authPanel" hidden>
+  <div class="auth-card">
+    <h2 id="authTitle">Welcome back</h2>
+    <p id="authDescription">Sign in to NICOLA TESLA AI.</p>
+    <form id="authForm">
+      <label for="authName" id="nameLabel" hidden>Full name</label>
+      <input id="authName" type="text" placeholder="Your full name" autocomplete="name" hidden>
 
-  <script>
-    const passwordInput = document.getElementById("authPassword");
-    const passwordToggle = document.getElementById("togglePassword");
+      <label for="authEmail">Email address</label>
+      <input id="authEmail" type="email" placeholder="name@example.com" autocomplete="email" required>
 
-    passwordToggle.addEventListener("click", () => {
-      const showing = passwordInput.type === "text";
-      passwordInput.type = showing ? "password" : "text";
-      passwordToggle.textContent = showing ? "Show" : "Hide";
-      passwordToggle.setAttribute(
-        "aria-label",
-        showing ? "Show password" : "Hide password"
-      );
-    });
-  </script>
+      <label for="authPassword">Password</label>
+      <input id="authPassword" type="password" placeholder="At least 6 characters" minlength="6" required>
+
+      <button class="auth-primary" id="authSubmit" type="submit">Log in</button>
+    </form>
+    <button class="google-button" id="googleLogin" type="button">G&nbsp; Continue with Google</button>
+    <button class="guest-button" id="guestLogin" type="button">Continue as guest</button>
+    <div class="auth-links">
+      <button id="forgotPassword" type="button">Forgot password?</button>
+      <button id="switchAuthMode" type="button">Create an account</button>
+      <button id="closeAuth" type="button">Close</button>
+    </div>
+    <div id="authStatus" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<script type="module" src="/firebase-auth.js"></script>
+<script src="/app.js" defer></script>
+<script>
+  document.getElementById("menuToggle").addEventListener("click", () => {
+    document.body.classList.toggle("sidebar-open");
+  });
+</script>
 </body>
 </html>
