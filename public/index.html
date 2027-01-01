@@ -3,612 +3,564 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101522">
-  <meta name="description" content="NICOLA TESLA AI — Your intelligent AI assistant.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#061b2b">
+  <meta name="description" content="NICOLA TESLA AI - Advanced artificial intelligence, research, coding and creativity.">
   <title>NICOLA TESLA AI</title>
 
   <style>
     :root {
-      --bg:#101522;
-      --sidebar:#0b101b;
-      --panel:#171e2c;
-      --panel2:#202a3a;
-      --border:#2b3547;
-      --text:#edf3fb;
-      --muted:#91a0b5;
-      --accent:#4e91ff;
-      --accent2:#35d5d0;
+      --bg: #06121e;
+      --panel: #0c1e2d;
+      --panel2: #10283a;
+      --cyan: #45d9ed;
+      --blue: #168fc4;
+      --text: #edf7fb;
+      --muted: #9ab0bd;
+      --border: rgba(130,190,210,.17);
+      --sidebar: 280px;
     }
 
-    * { box-sizing:border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
-      margin:0;
-      min-height:100vh;
-      background:var(--bg);
-      color:var(--text);
-      font-family:Inter,Arial,sans-serif;
+      margin: 0;
+      background:
+        radial-gradient(circle at 75% 5%, #123a50 0, transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 100vh;
     }
 
-    button,input,select,textarea { font:inherit; }
-    button { cursor:pointer; }
-    [hidden] { display:none!important; }
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
 
     .app {
-      display:flex;
-      min-height:100vh;
+      min-height: 100vh;
+      display: flex;
     }
 
     .sidebar {
-      width:260px;
-      flex-shrink:0;
-      background:var(--sidebar);
-      border-right:1px solid var(--border);
-      padding:18px 13px;
-      display:flex;
-      flex-direction:column;
-      gap:18px;
+      width: var(--sidebar);
+      background: rgba(5,17,28,.97);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 20;
+      transition: transform .25s ease;
     }
 
     .brand {
-      display:flex;
-      align-items:center;
-      gap:11px;
-      padding:7px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 15px;
     }
 
-    .brand-mark {
-      width:39px;
-      height:39px;
-      display:grid;
-      place-items:center;
-      border-radius:13px;
-      background:linear-gradient(135deg,#35d5d0,#477bff);
-      font-size:23px;
-      font-weight:800;
-    }
-
-    .brand-name {
-      font-weight:800;
-      letter-spacing:1px;
-      font-size:14px;
-    }
-
-    .brand-sub {
-      color:var(--muted);
-      font-size:11px;
-      margin-top:3px;
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: #00131d;
+      font-size: 23px;
+      font-weight: 900;
+      background: linear-gradient(135deg,#62e9f4,#168fc4);
+      box-shadow: 0 0 22px rgba(69,217,237,.25);
     }
 
     .side-button {
-      width:100%;
-      padding:12px;
-      border:1px solid var(--border);
-      border-radius:11px;
-      background:var(--panel);
-      color:var(--text);
-      text-align:left;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 13px;
+      border-radius: 12px;
+      text-align: left;
+      margin-bottom: 8px;
     }
 
-    .side-button:hover { background:var(--panel2); }
-
-    .side-heading {
-      color:var(--muted);
-      font-size:11px;
-      letter-spacing:1.2px;
-      padding:4px 9px;
-      text-transform:uppercase;
+    .side-button:hover {
+      border-color: var(--cyan);
+      background: var(--panel2);
     }
 
-    #historyList {
-      display:flex;
-      flex-direction:column;
-      gap:5px;
-      overflow:auto;
+    .sidebar-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      margin: 12px 0 8px;
     }
 
-    .history-item {
-      padding:10px;
-      border:0;
-      border-radius:9px;
-      background:transparent;
-      color:#bdc9d8;
-      text-align:left;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
+    .sidebar-spacer {
+      flex: 1;
     }
 
-    .history-item:hover { background:var(--panel); }
-
-    .side-bottom { margin-top:auto; }
-
-    .account-small {
-      padding:12px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background:var(--panel);
-      overflow-wrap:anywhere;
-      font-size:12px;
-      color:var(--muted);
+    .account-controls {
+      display: grid;
+      gap: 8px;
     }
 
     .main {
-      min-width:0;
-      flex:1;
-      display:flex;
-      flex-direction:column;
-      min-height:100vh;
+      width: calc(100% - var(--sidebar));
+      margin-left: var(--sidebar);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     .topbar {
-      min-height:65px;
-      flex-shrink:0;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding:0 24px;
-      border-bottom:1px solid var(--border);
-      gap:10px;
+      height: 70px;
+      padding: 0 25px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(6,18,30,.7);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(15px);
     }
 
-    .top-title {
-      font-weight:700;
-      font-size:15px;
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
     }
 
-    .top-actions {
-      display:flex;
-      align-items:center;
-      gap:9px;
+    .menu-toggle {
+      display: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 19px;
     }
 
-    .top-button {
-      border:1px solid var(--border);
-      background:var(--panel);
-      color:var(--text);
-      padding:9px 13px;
-      border-radius:10px;
+    .online {
+      color: #65e9a6;
+      font-size: 12px;
     }
 
-    .top-button:hover {
-      background:var(--panel2);
-    }
-
-    .mobile-menu {
-      display:none;
-      min-width:44px;
-      min-height:44px;
-      font-size:23px;
-      line-height:1;
-      position:relative;
-      z-index:30;
-      touch-action:manipulation;
-    }
-
-    .workspace {
-      width:min(920px,100%);
-      margin:0 auto;
-      padding:35px 24px 24px;
-      flex:1;
-      display:flex;
-      flex-direction:column;
+    .content {
+      width: 100%;
+      max-width: 1050px;
+      padding: 30px 24px 20px;
+      margin: 0 auto;
+      flex: 1;
     }
 
     .welcome {
-      text-align:center;
-      padding:18px 10px 24px;
+      text-align: center;
+      padding: 30px 10px 24px;
     }
 
-    .welcome h1 {
-      font-size:clamp(27px,4vw,39px);
-      margin:12px 0;
-      letter-spacing:-1px;
+    .hero-banner {
+      width: min(100%, 560px);
+      margin: 0 auto 20px;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at center,#164a62,#0b2031 65%);
+      border: 1px solid var(--border);
     }
 
-    .welcome p {
-      color:var(--muted);
-      line-height:1.6;
-    }
-
-    .avatar-box {
-      width:min(100%,290px);
-      margin:0 auto 15px;
-      padding:8px;
-      border:1px solid var(--border);
-      border-radius:20px;
-      background:var(--panel);
+    #kakoulouPortrait {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      display: block;
     }
 
     #kakoulouFlexatarCanvas {
-      width:100%;
-      height:230px;
-      display:block;
-      border-radius:14px;
-      background:radial-gradient(ellipse,#164e67,#071d2c);
+      max-width: 100%;
+      max-height: 300px;
     }
 
-    #kakoulouFlexatarStatus {
-      color:var(--muted);
-      font-size:11px;
-      padding:7px 0 2px;
+    .welcome h1 {
+      font-size: clamp(27px,4vw,43px);
+      margin: 15px 0 10px;
+      background: linear-gradient(90deg,#fff,#65e6f4);
+      color: transparent;
+      background-clip: text;
     }
 
-    #speakWelcome {
-      border:1px solid #347a91;
-      border-radius:22px;
-      padding:10px 16px;
-      background:#12374b;
-      color:white;
+    .welcome p {
+      color: var(--muted);
+      line-height: 1.6;
     }
 
-    .suggestions {
-      display:flex;
-      justify-content:center;
-      flex-wrap:wrap;
-      gap:9px;
-      margin-top:22px;
+    .language-row {
+      margin: 15px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .suggestions button {
-      border:1px solid var(--border);
-      border-radius:22px;
-      padding:10px 14px;
-      background:var(--panel);
-      color:#d8e5f5;
+    select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px;
+      border-radius: 10px;
     }
 
-    .suggestions button:hover {
-      border-color:var(--accent);
+    .mode-heading {
+      text-align: center;
+      margin: 20px 0 12px;
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    #chat {
-      display:flex;
-      flex-direction:column;
-      gap:18px;
-      flex:1;
-      min-height:180px;
-      padding:12px 0 22px;
-      overflow-y:auto;
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 12px;
+      margin: 0 auto 25px;
     }
 
-    .bubble {
-      max-width:88%;
-      padding:15px 18px;
-      border-radius:17px;
-      line-height:1.65;
-      overflow-wrap:anywhere;
-      white-space:pre-wrap;
+    .mode-card {
+      background: linear-gradient(145deg,#102b3e,#0b1c2b);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 15px;
+      padding: 17px 10px;
+      text-align: center;
+      min-height: 95px;
+      transition: .2s;
     }
 
-    .bubble.user {
-      align-self:flex-end;
-      background:#244d82;
+    .mode-card:hover,
+    .mode-card.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(69,217,237,.1);
+      transform: translateY(-2px);
     }
 
-    .bubble.assistant {
-      align-self:flex-start;
-      background:var(--panel);
-      border:1px solid var(--border);
+    .mode-icon {
+      font-size: 25px;
+      display: block;
+      margin-bottom: 9px;
     }
 
-    .bubble a { color:#7fc2ff; }
-
-    .bubble pre {
-      white-space:pre-wrap;
-      overflow:auto;
-      padding:12px;
-      background:#080d16;
-      border-radius:9px;
+    .mode-name {
+      font-weight: bold;
+      font-size: 13px;
     }
 
-    .speaker {
-      display:block;
-      margin-top:12px;
-      padding:7px 11px;
-      border:1px solid var(--border);
-      border-radius:18px;
-      background:var(--panel2);
-      color:var(--text);
+    .chat {
+      display: none;
+      padding-bottom: 20px;
     }
 
-    .source-list {
-      display:grid;
-      gap:7px;
-      margin-top:13px;
+    .chat.active {
+      display: block;
     }
 
-    .source-list a { font-size:13px; }
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100px;
+    }
 
-    .file-note {
-      margin-top:9px;
-      color:#b9d8ef;
-      font-size:12px;
+    .message {
+      max-width: 90%;
+      padding: 15px 17px;
+      border-radius: 16px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #12516b;
+      border: 1px solid rgba(69,217,237,.2);
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .message pre {
+      overflow-x: auto;
+      background: #030b12;
+      padding: 12px;
+      border-radius: 9px;
+    }
+
+    .message code {
+      overflow-wrap: anywhere;
+    }
+
+    .message a {
+      color: var(--cyan);
+    }
+
+    .message img {
+      max-width: 100%;
+      border-radius: 12px;
+    }
+
+    .sources {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .sources a {
+      display: block;
+      margin: 7px 0;
+      color: var(--cyan);
+      overflow-wrap: anywhere;
     }
 
     .composer-wrap {
-      position:sticky;
-      bottom:0;
-      padding:14px 0 8px;
-      background:linear-gradient(transparent,var(--bg) 15%);
+      position: sticky;
+      bottom: 0;
+      padding: 15px 0 8px;
+      background: linear-gradient(transparent,var(--bg) 20%);
+      z-index: 5;
     }
 
     .composer {
-      padding:10px;
-      border:1px solid #3a465a;
-      border-radius:19px;
-      background:var(--panel);
-      box-shadow:0 10px 35px #0003;
+      border: 1px solid rgba(69,217,237,.3);
+      background: #0c2030;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.2);
     }
 
-    #message {
-      width:100%;
-      min-height:54px;
-      resize:vertical;
-      max-height:180px;
-      border:0;
-      outline:0;
-      background:transparent;
-      color:var(--text);
-      padding:12px;
-      font-size:16px;
+    .composer textarea {
+      width: 100%;
+      min-height: 55px;
+      max-height: 180px;
+      resize: vertical;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      padding: 9px;
+      line-height: 1.5;
     }
 
-    #message::placeholder { color:#8392a8; }
-
-    .composer-tools {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:8px;
-      flex-wrap:wrap;
-      padding:5px 3px 2px;
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .tool-group {
-      display:flex;
-      align-items:center;
-      gap:8px;
-      flex-wrap:wrap;
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
     }
 
-    .tool-button {
-      padding:9px 12px;
-      border:1px solid var(--border);
-      border-radius:10px;
-      background:var(--panel2);
-      color:#dce7f5;
-      font-size:12px;
+    .action-button {
+      border: 1px solid var(--border);
+      background: #122e40;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 13px;
     }
 
-    #send {
-      padding:10px 19px;
-      border:0;
-      border-radius:11px;
-      color:white;
-      font-weight:700;
-      background:linear-gradient(120deg,#19bfc9,#477bff);
+    .action-button:hover {
+      border-color: var(--cyan);
     }
 
-    #send:disabled {
-      opacity:.5;
-      cursor:wait;
+    .send-button {
+      background: linear-gradient(135deg,#49e2ee,#168fc4);
+      color: #00141e;
+      border: none;
+      font-weight: 800;
+      padding: 11px 22px;
+      border-radius: 11px;
     }
 
-    #fileInput { display:none; }
-
-    #selectedFiles {
-      display:flex;
-      flex-wrap:wrap;
-      gap:7px;
-      padding:5px;
+    .send-button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
     }
 
-    .file-chip {
-      padding:6px 9px;
-      border-radius:9px;
-      background:#26364b;
-      color:#dcecff;
-      font-size:12px;
+    .selected-files {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 5px;
     }
 
-    .file-chip button {
-      margin-left:7px;
-      border:0;
-      background:transparent;
-      color:white;
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      min-height: 20px;
+      margin: 8px 4px;
     }
 
-    #status {
-      min-height:20px;
-      text-align:center;
-      color:var(--muted);
-      font-size:12px;
-      margin-top:9px;
+    .image-result {
+      max-width: 100%;
+      display: block;
+      margin: 15px auto;
+      border-radius: 14px;
     }
 
-    .disclaimer {
-      text-align:center;
-      color:#738198;
-      font-size:11px;
-      padding:12px 0 4px;
+    .image-tools {
+      display: none;
+      gap: 10px;
+      margin-top: 12px;
+      justify-content: center;
     }
 
     .auth-panel {
-      position:fixed;
-      z-index:40;
-      inset:0;
-      display:grid;
-      place-items:center;
-      padding:18px;
-      background:#000a;
-      overflow:auto;
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0,0,0,.75);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
     }
 
-    .auth-card {
-      width:min(440px,100%);
-      padding:27px;
-      border:1px solid #34445a;
-      border-radius:22px;
-      background:#151e2c;
-      box-shadow:0 25px 90px #0009;
+    .auth-panel.open {
+      display: flex;
     }
 
-    .auth-card h2 { margin:0 0 8px; }
-
-    .auth-card p {
-      color:var(--muted);
-      font-size:13px;
-      line-height:1.5;
+    .auth-box {
+      width: min(100%,420px);
+      background: #0c2030;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      position: relative;
     }
 
-    .auth-card label {
-      display:block;
-      margin:14px 0 6px;
-      color:#c6d3e4;
-      font-size:12px;
+    .auth-box h2 {
+      margin-top: 0;
     }
 
-    .auth-card input {
-      width:100%;
-      padding:13px;
-      border:1px solid #3a4b63;
-      border-radius:10px;
-      background:#0d1522;
-      color:white;
+    .auth-box input {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #061522;
+      color: white;
     }
 
-    .auth-primary,.google-button,.guest-button {
-      width:100%;
-      padding:13px;
-      margin-top:13px;
-      border-radius:11px;
-      font-weight:700;
+    .auth-box button {
+      margin-top: 8px;
     }
 
-    .auth-primary {
-      border:0;
-      color:white;
-      background:linear-gradient(120deg,#19bfc9,#477bff);
+    .auth-close {
+      position: absolute;
+      right: 15px;
+      top: 12px;
+      background: transparent;
+      color: white;
+      border: none;
+      font-size: 24px;
     }
 
-    .google-button {
-      border:1px solid #d5deea;
-      background:white;
-      color:#1b2736;
+    .auth-status {
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 20px;
     }
 
-    .guest-button {
-      border:1px solid var(--border);
-      background:var(--panel2);
-      color:white;
+    .backdrop {
+      display: none;
     }
 
-    .auth-links {
-      display:flex;
-      justify-content:space-between;
-      gap:8px;
-      flex-wrap:wrap;
-      margin-top:14px;
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #718b9b;
+      font-size: 12px;
     }
 
-    .auth-links button {
-      border:0;
-      background:transparent;
-      color:#73c9ed;
-      font-size:12px;
-      padding:5px 0;
-    }
-
-    #authStatus {
-      min-height:22px;
-      margin-top:12px;
-      color:#9bd8e8;
-      font-size:12px;
-      overflow-wrap:anywhere;
-    }
-
-    /* Mobile sidebar */
-    @media (max-width:900px) {
+    @media(max-width:850px) {
       .sidebar {
-        position:fixed;
-        z-index:50;
-        top:0;
-        bottom:0;
-        left:0;
-        width:min(290px,85vw);
-        height:100dvh;
-        overflow-y:auto;
-        transform:translateX(-110%);
-        transition:transform .25s ease;
-        box-shadow:15px 0 45px #0007;
-        visibility:hidden;
-        pointer-events:none;
+        transform: translateX(-100%);
       }
 
-      body.sidebar-open .sidebar {
-        transform:translateX(0);
-        visibility:visible;
-        pointer-events:auto;
+      .sidebar.open {
+        transform: translateX(0);
       }
 
-      .mobile-menu {
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
+      .main {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .menu-toggle {
+        display: block;
+      }
+
+      .backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.6);
+        z-index: 15;
+      }
+    }
+
+    @media(max-width:600px) {
+      .content {
+        padding: 15px 12px;
       }
 
       .topbar {
-        padding:0 13px;
+        padding: 0 13px;
       }
 
-      .top-title {
-        font-size:14px;
+      .modes {
+        grid-template-columns: repeat(2,1fr);
       }
 
-      .top-actions {
-        gap:6px;
-      }
-
-      .top-button {
-        padding:9px 10px;
-      }
-
-      .workspace {
-        padding:20px 14px;
+      .message {
+        max-width: 96%;
       }
 
       .welcome {
-        padding-top:10px;
+        padding-top: 15px;
       }
 
-      .bubble {
-        max-width:96%;
+      .composer-actions {
+        align-items: stretch;
       }
-    }
 
-    @media (min-width:901px) {
-      .sidebar {
-        position:relative;
-        transform:none;
-        visibility:visible;
-        pointer-events:auto;
-      }
-    }
-
-    /* Dark overlay behind the open sidebar */
-    #sidebarBackdrop {
-      display:none;
-    }
-
-    @media (max-width:900px) {
-      body.sidebar-open #sidebarBackdrop {
-        display:block;
-        position:fixed;
-        z-index:45;
-        inset:0;
-        background:#0009;
+      .send-button {
+        flex: 1;
       }
     }
   </style>
@@ -616,217 +568,265 @@
 
 <body>
 <div class="app">
+
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-mark">N</div>
-      <div>
-        <div class="brand-name">NICOLA TESLA AI</div>
-        <div class="brand-sub">Think beyond the ordinary</div>
-      </div>
+      <div class="brand-logo">N</div>
+      <span>NICOLA TESLA AI</span>
     </div>
 
-    <button class="side-button" id="newChat" type="button">＋ New chat</button>
+    <button class="side-button" id="newChat">＋ New conversation</button>
 
-    <div class="side-heading">Your conversations</div>
-    <div id="historyList"></div>
+    <div>
+      <div class="sidebar-label">YOUR AI MODES</div>
+      <button class="side-button" data-mode="chat">💬 AI Chat</button>
+      <button class="side-button" data-mode="research">🔎 Deep Research</button>
+      <button class="side-button" data-mode="coding">💻 Advanced Coding</button>
+      <button class="side-button" data-mode="image">🎨 Image Creation</button>
+    </div>
 
-    <div class="side-bottom">
-      <button class="side-button" id="clearChat" type="button">Clear conversation</button>
-      <div class="account-small" id="accountInfo">Guest access</div>
+    <div>
+      <div class="sidebar-label">CONVERSATION</div>
+      <button class="side-button" id="clearChat">Clear conversation</button>
+    </div>
+
+    <div class="sidebar-spacer"></div>
+
+    <div class="account-controls" id="sidebarAccountControls">
+      <div id="accountInfo"></div>
+      <button class="side-button" id="openLogin">Login</button>
+      <button class="side-button" id="openRegister">Create account</button>
+      <button class="side-button" id="logoutButton" style="display:none">Logout</button>
     </div>
   </aside>
 
-  <div id="sidebarBackdrop" aria-hidden="true"></div>
+  <div class="backdrop" id="sidebarBackdrop"></div>
 
   <main class="main">
     <header class="topbar">
-      <div class="top-actions">
-        <button
-          class="top-button mobile-menu"
-          id="menuToggle"
-          type="button"
-          aria-label="Open menu"
-          aria-expanded="false"
-          onclick="toggleTeslaSidebar()"
-        >☰</button>
-
-        <div class="top-title">NICOLA TESLA AI</div>
+      <div class="top-left">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div class="brand">
+          <div class="brand-logo">N</div>
+          <span>NICOLA TESLA AI</span>
+        </div>
       </div>
-
-      <div class="top-actions">
-        <button class="top-button" id="openLogin" type="button">Log in</button>
-        <button class="top-button" id="openRegister" type="button">Create account</button>
-        <button class="top-button" id="logoutButton" type="button" hidden>Log out</button>
-      </div>
+      <span class="online">● AI SYSTEM</span>
     </header>
 
-    <div class="workspace">
-      <section class="welcome" id="welcomeCard">
-        <div class="avatar-box">
-          <canvas id="kakoulouFlexatarCanvas" aria-label="NICOLA TESLA AI avatar"></canvas>
-          <div id="kakoulouFlexatarStatus">Welcome to NICOLA TESLA AI</div>
+    <div class="content">
+
+      <section class="welcome" id="welcome">
+        <div class="hero-banner">
+          <canvas id="kakoulouFlexatarCanvas"></canvas>
+          <div id="kakoulouFlexatarStatus"></div>
         </div>
 
-        <h1>How can I help you today?</h1>
-        <p>Explore ideas. Discover answers. Build something extraordinary.</p>
+        <h1>Welcome to NICOLA TESLA AI</h1>
+        <p>
+          Intelligence. Research. Technology. Creativity.
+          <br>
+          Your advanced AI assistant.
+        </p>
 
-        <button id="speakWelcome" type="button">🔊 Hear the welcome</button>
+        <div class="language-row">
+          <label for="languageSelect">Language:</label>
+          <select id="languageSelect">
+            <option value="en">English</option>
+            <option value="el">Ελληνικά</option>
+            <option value="zh">中文</option>
+            <option value="ru">Русский</option>
+            <option value="uk">Українська</option>
+            <option value="it">Italiano</option>
+            <option value="es">Español</option>
+          </select>
 
-        <div class="suggestions">
-          <button type="button" data-prompt="Tell me something interesting">✦ Surprise me</button>
-          <button type="button" data-prompt="Help me research a subject">⌕ Research</button>
-          <button type="button" data-prompt="Help me build an app">⌘ Build an app</button>
-          <button type="button" data-prompt="Explain a difficult subject simply">✧ Explain something</button>
+          <button class="action-button" id="speakWelcome">
+            🔊 Welcome
+          </button>
         </div>
       </section>
 
-      <section id="chat" aria-live="polite"></section>
-
-      <div class="composer-wrap">
-        <div class="composer">
-          <form id="composer">
-            <textarea id="message" rows="1" placeholder="Ask NICOLA TESLA AI anything…" required></textarea>
-
-            <div id="selectedFiles"></div>
-
-            <div class="composer-tools">
-              <div class="tool-group">
-                <label class="tool-button" for="fileInput">＋ Attach files</label>
-
-                <input
-                  id="fileInput"
-                  type="file"
-                  multiple
-                  accept=".pdf,.docx,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.webp"
-                >
-
-                <label class="tool-button">
-                  <input id="webSearch" type="checkbox">
-                  Search the web
-                </label>
-
-                <select id="language" class="tool-button" aria-label="Language">
-                  <option value="en">English</option>
-                  <option value="el">Ελληνικά</option>
-                </select>
-              </div>
-
-              <button id="send" type="submit">Send ↑</button>
-            </div>
-          </form>
-        </div>
-
-        <div id="status">Ready when you are.</div>
-        <div class="disclaimer">AI can make mistakes. Check important information.</div>
+      <div class="mode-heading">
+        SELECT YOUR AI EXPERIENCE
       </div>
 
-      <footer class="disclaimer">© <span id="year">2027</span> NICOLA TESLA AI</footer>
+      <section class="modes" id="modeSelector">
+        <button class="mode-card active" data-mode="chat">
+          <span class="mode-icon">💬</span>
+          <span class="mode-name">AI Chat</span>
+        </button>
+
+        <button class="mode-card" data-mode="research">
+          <span class="mode-icon">🔎</span>
+          <span class="mode-name">Deep Research</span>
+        </button>
+
+        <button class="mode-card" data-mode="coding">
+          <span class="mode-icon">💻</span>
+          <span class="mode-name">Advanced Coding</span>
+        </button>
+
+        <button class="mode-card" data-mode="image">
+          <span class="mode-icon">🎨</span>
+          <span class="mode-name">Image Creation</span>
+        </button>
+      </section>
+
+      <section class="chat" id="chat">
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <section class="composer-wrap">
+        <form class="composer" id="composer">
+
+          <textarea
+            id="message"
+            placeholder="Ask NICOLA TESLA AI anything..."
+            rows="2"
+          ></textarea>
+
+          <div class="selected-files" id="selectedFiles"></div>
+
+          <div class="composer-actions">
+            <div class="action-group">
+              <button
+                type="button"
+                class="action-button"
+                id="attachButton"
+                title="Attach files"
+              >＋ Attach</button>
+
+              <input
+                type="file"
+                id="fileInput"
+                multiple
+                accept=".txt,.md,.csv,.json,.pdf,.docx"
+                hidden
+              >
+
+              <button
+                type="button"
+                class="action-button"
+                id="micButton"
+                title="Voice input"
+              >🎤</button>
+
+              <button
+                type="button"
+                class="action-button"
+                id="voiceButton"
+                title="Voice output"
+              >🔊</button>
+
+              <label class="action-button" style="font-size:12px">
+                <input type="checkbox" id="webSearch">
+                Web search
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              class="send-button"
+              id="send"
+            >Send ➤</button>
+          </div>
+        </form>
+
+        <div class="status" id="status">
+          Ready.
+        </div>
+      </section>
+
+      <div id="imageResult"></div>
+
+      <div class="image-tools" id="imageTools">
+        <button class="action-button" id="downloadImage">
+          Download image
+        </button>
+      </div>
+
     </div>
+
+    <footer class="footer">
+      NICOLA TESLA AI · Advanced Artificial Intelligence
+    </footer>
   </main>
 </div>
 
-<section class="auth-panel" id="authPanel" hidden>
-  <div class="auth-card">
-    <h2 id="authTitle">Welcome back</h2>
-    <p id="authDescription">Sign in to NICOLA TESLA AI.</p>
+<!-- FIREBASE LOGIN PANEL -->
+<div class="auth-panel" id="authPanel">
+  <div class="auth-box">
+    <button class="auth-close" id="closeAuth">×</button>
+
+    <h2 id="authTitle">Welcome</h2>
 
     <form id="authForm">
-      <label for="authName" id="nameLabel" hidden>Full name</label>
       <input
         id="authName"
         type="text"
-        placeholder="Your full name"
+        placeholder="Your name"
         autocomplete="name"
-        hidden
       >
 
-      <label for="authEmail">Email address</label>
       <input
         id="authEmail"
         type="email"
-        placeholder="name@example.com"
+        placeholder="Email address"
         autocomplete="email"
         required
       >
 
-      <label for="authPassword">Password</label>
       <input
         id="authPassword"
         type="password"
-        placeholder="At least 6 characters"
-        minlength="6"
+        placeholder="Password"
+        autocomplete="current-password"
         required
       >
 
-      <button class="auth-primary" id="authSubmit" type="submit">Log in</button>
+      <button
+        type="submit"
+        class="send-button"
+        id="authSubmit"
+        style="width:100%"
+      >Login</button>
     </form>
 
-    <button class="google-button" id="googleLogin" type="button">G&nbsp; Continue with Google</button>
-    <button class="guest-button" id="guestLogin" type="button">Continue as guest</button>
+    <button
+      type="button"
+      class="action-button"
+      id="googleLogin"
+      style="width:100%"
+    >Continue with Google</button>
 
-    <div class="auth-links">
-      <button id="forgotPassword" type="button">Forgot password?</button>
-      <button id="switchAuthMode" type="button">Create an account</button>
-      <button id="closeAuth" type="button">Close</button>
-    </div>
+    <button
+      type="button"
+      class="action-button"
+      id="guestLogin"
+      style="width:100%"
+    >Continue as guest</button>
 
-    <div id="authStatus" role="status" aria-live="polite"></div>
+    <button
+      type="button"
+      class="action-button"
+      id="forgotPassword"
+      style="width:100%"
+    >Forgot password?</button>
+
+    <button
+      type="button"
+      class="action-button"
+      id="switchAuthMode"
+      style="width:100%"
+    >Create an account</button>
+
+    <p class="auth-status" id="authStatus"></p>
   </div>
-</section>
-
-<script>
-  function toggleTeslaSidebar() {
-    const isOpen = document.body.classList.toggle("sidebar-open");
-    const menuButton = document.getElementById("menuToggle");
-
-    if (menuButton) {
-      menuButton.setAttribute("aria-expanded", String(isOpen));
-      menuButton.setAttribute(
-        "aria-label",
-        isOpen ? "Close menu" : "Open menu"
-      );
-    }
-  }
-
-  function closeTeslaSidebar() {
-    document.body.classList.remove("sidebar-open");
-
-    const menuButton = document.getElementById("menuToggle");
-
-    if (menuButton) {
-      menuButton.setAttribute("aria-expanded", "false");
-      menuButton.setAttribute("aria-label", "Open menu");
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", function () {
-    const backdrop = document.getElementById("sidebarBackdrop");
-    const sidebar = document.getElementById("sidebar");
-
-    if (backdrop) {
-      backdrop.addEventListener("click", closeTeslaSidebar);
-    }
-
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        closeTeslaSidebar();
-      }
-    });
-
-    if (sidebar) {
-      sidebar.addEventListener("click", function (event) {
-        const clickedButton = event.target.closest("button");
-
-        if (clickedButton && window.innerWidth <= 900) {
-          closeTeslaSidebar();
-        }
-      });
-    }
-  });
-</script>
+</div>
 
 <script type="module" src="/firebase-auth.js"></script>
-<script src="/app.js" defer></script>
+<script type="module" src="/app.js"></script>
 
 </body>
 </html>
