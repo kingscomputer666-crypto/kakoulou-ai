@@ -3,545 +3,530 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#061b2b">
-  <meta name="description" content="NICOLA TESLA AI - Advanced artificial intelligence, research, coding and creativity.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061522">
+  <meta name="description" content="NICOLA TESLA AI — intelligent chat, research, coding and voice assistant.">
   <title>NICOLA TESLA AI</title>
 
   <style>
     :root {
-      --bg:#06121e;
-      --panel:#0c1e2d;
-      --panel2:#10283a;
-      --cyan:#45d9ed;
-      --blue:#168fc4;
-      --text:#edf7fb;
-      --muted:#9ab0bd;
-      --border:rgba(130,190,210,.17);
-      --sidebar:280px;
+      color-scheme: dark;
+      --bg: #061522;
+      --panel: #0b2233;
+      --panel2: #102d42;
+      --line: #24516a;
+      --text: #eaf7ff;
+      --muted: #a9c5d5;
+      --cyan: #37d9df;
+      --blue: #249bd0;
     }
 
-    * { box-sizing:border-box; }
+    * { box-sizing: border-box; }
 
     body {
-      margin:0;
-      background:radial-gradient(circle at 75% 5%,#123a50 0,transparent 35%),var(--bg);
-      color:var(--text);
-      font-family:Arial,Helvetica,sans-serif;
-      min-height:100vh;
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% -15%, #12465e 0, #061522 48%);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, Segoe UI, Arial, sans-serif;
     }
 
-    button,input,textarea,select { font:inherit; }
-    button { cursor:pointer; }
+    button, input, textarea, select { font: inherit; }
 
-    .app { min-height:100vh; display:flex; }
-
-    .sidebar {
-      width:var(--sidebar);
-      background:rgba(5,17,28,.97);
-      border-right:1px solid var(--border);
-      padding:20px;
-      display:flex;
-      flex-direction:column;
-      gap:18px;
-      position:fixed;
-      inset:0 auto 0 0;
-      z-index:20;
-      transition:transform .25s ease;
+    button {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 15px;
+      color: var(--text);
+      background: #12354a;
     }
 
-    .brand {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      font-weight:800;
-      letter-spacing:1px;
-      font-size:15px;
+    button:hover { filter: brightness(1.13); }
+    button:disabled { opacity: .55; cursor: wait; }
+
+    .primary {
+      color: #031622;
+      font-weight: 800;
+      border: 0;
+      background: linear-gradient(110deg, #39d9df, #249bd0);
     }
 
-    .brand-logo {
-      width:42px;
-      height:42px;
-      border-radius:14px;
-      display:grid;
-      place-items:center;
-      color:#00131d;
-      font-size:23px;
-      font-weight:900;
-      background:linear-gradient(135deg,#62e9f4,#168fc4);
-      box-shadow:0 0 22px rgba(69,217,237,.25);
+    .app {
+      width: min(1120px, 100%);
+      margin: auto;
+      padding: 14px;
     }
 
-    .side-button {
-      width:100%;
-      border:1px solid var(--border);
-      background:var(--panel);
-      color:var(--text);
-      padding:13px;
-      border-radius:12px;
-      text-align:left;
-      margin-bottom:8px;
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 0 17px;
+      border-bottom: 1px solid var(--line);
     }
 
-    .side-button:hover {
-      border-color:var(--cyan);
-      background:var(--panel2);
+    .logo {
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      color: #062033;
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #27d6df, #258fc7);
     }
 
-    .sidebar-label {
-      font-size:11px;
-      color:var(--muted);
-      letter-spacing:1.5px;
-      margin:12px 0 8px;
+    .top h1 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: 1.8px;
     }
 
-    .sidebar-spacer { flex:1; }
-    .account-controls { display:grid; gap:8px; }
-
-    .main {
-      width:calc(100% - var(--sidebar));
-      margin-left:var(--sidebar);
-      min-height:100vh;
-      display:flex;
-      flex-direction:column;
+    .top p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    .topbar {
-      height:70px;
-      padding:0 25px;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      border-bottom:1px solid var(--border);
-      background:rgba(6,18,30,.7);
-      position:sticky;
-      top:0;
-      z-index:10;
-      backdrop-filter:blur(15px);
+    .top-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
     }
 
-    .top-left { display:flex; align-items:center; gap:15px; }
-
-    .menu-toggle {
-      display:none;
-      border:1px solid var(--border);
-      color:var(--text);
-      background:var(--panel);
-      border-radius:10px;
-      padding:9px 12px;
-      font-size:19px;
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 17px;
     }
 
-    .online { color:#65e9a6; font-size:12px; }
-
-    .content {
-      width:100%;
-      max-width:1050px;
-      padding:30px 24px 20px;
-      margin:0 auto;
-      flex:1;
+    .side, .main {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: #091e2de8;
     }
 
-    /* PERMANENT TESLA PORTRAIT */
-    .tesla-permanent {
-      width:min(100%,560px);
-      margin:0 auto 24px;
-      text-align:center;
-      display:block !important;
-      visibility:visible !important;
+    .side {
+      height: max-content;
+      padding: 15px;
+      position: sticky;
+      top: 10px;
     }
 
-    .tesla-frame {
-      width:100%;
-      overflow:hidden;
-      border-radius:20px;
-      border:1px solid rgba(69,217,237,.3);
-      background:radial-gradient(circle at center,#164a62,#0b2031 70%);
-      box-shadow:0 8px 35px rgba(0,0,0,.25);
+    .side h3 { margin: 4px 0 12px; }
+
+    .side button {
+      width: 100%;
+      margin: 4px 0;
+      text-align: left;
     }
 
-    #teslaAvatarImage {
-      width:100%;
-      height:auto;
-      max-height:380px;
-      object-fit:contain;
-      display:block;
-      margin:auto;
+    .account {
+      margin-top: 15px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
     }
 
-    .tesla-caption {
-      color:var(--cyan);
-      font-weight:800;
-      letter-spacing:2px;
-      margin-top:12px;
-      font-size:14px;
+    .account-info, .filelist {
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
     }
+
+    .main { padding: 18px; }
 
     .welcome {
-      text-align:center;
-      padding:20px 10px 24px;
+      text-align: center;
+      padding: 5px 0 18px;
     }
 
-    .welcome h1 {
-      font-size:clamp(27px,4vw,43px);
-      margin:15px 0 10px;
-      background:linear-gradient(90deg,#fff,#65e6f4);
-      color:transparent;
-      background-clip:text;
+    .avatar-panel {
+      position: relative;
+      width: min(100%, 780px);
+      aspect-ratio: 16 / 9;
+      margin: 0 auto 13px;
+      overflow: hidden;
+      border: 1px solid #28718b;
+      border-radius: 23px;
+      background: #071724;
+      box-shadow: 0 0 30px #21cce622;
     }
 
-    .welcome p { color:var(--muted); line-height:1.6; }
-
-    .language-row {
-      margin:15px auto;
-      display:flex;
-      justify-content:center;
-      align-items:center;
-      gap:10px;
-      flex-wrap:wrap;
+    .avatar-panel img,
+    .avatar-panel canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    select {
-      background:var(--panel);
-      color:var(--text);
-      border:1px solid var(--border);
-      padding:11px;
-      border-radius:10px;
+    .avatar-panel canvas {
+      opacity: 0;
+      transition: opacity .4s ease;
     }
 
-    .mode-heading {
-      text-align:center;
-      margin:20px 0 12px;
-      color:var(--muted);
-      font-size:13px;
+    .avatar-panel.avatar-live canvas { opacity: 1; }
+    .avatar-panel.avatar-live img { opacity: 0; }
+
+    .avatar-status {
+      min-height: 22px;
+      margin: 7px auto;
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .modes {
-      display:grid;
-      grid-template-columns:repeat(4,1fr);
-      gap:12px;
-      margin:0 auto 25px;
+    .welcome h2 {
+      margin: 8px 0;
+      color: var(--cyan);
+      letter-spacing: 3px;
+      font-size: clamp(20px, 4vw, 29px);
     }
 
-    .mode-card {
-      background:linear-gradient(145deg,#102b3e,#0b1c2b);
-      border:1px solid var(--border);
-      color:var(--text);
-      border-radius:15px;
-      padding:17px 10px;
-      text-align:center;
-      min-height:95px;
-      transition:.2s;
+    .welcome p {
+      max-width: 680px;
+      margin: 7px auto 15px;
+      color: var(--muted);
     }
 
-    .mode-card:hover,.mode-card.active {
-      border-color:var(--cyan);
-      box-shadow:0 0 20px rgba(69,217,237,.1);
-      transform:translateY(-2px);
+    .avatar-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 15px;
     }
 
-    .mode-icon {
-      font-size:25px;
-      display:block;
-      margin-bottom:9px;
+    .modebar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0 15px;
     }
 
-    .mode-name { font-weight:bold; font-size:13px; }
+    .mode {
+      min-width: 0;
+      padding: 10px 7px;
+      background: #0d2b3f;
+    }
 
-    .chat { display:none; padding-bottom:20px; }
-    .chat.active { display:block; }
+    .mode.active {
+      border-color: var(--cyan);
+      background: #12445a;
+      box-shadow: inset 0 0 0 1px #37d9df55;
+    }
+
+    .mode small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+
+    .controls label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .controls select {
+      max-width: 160px;
+      padding: 9px;
+      color: var(--text);
+      background: #061a28;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
 
     .messages {
-      display:flex;
-      flex-direction:column;
-      gap:16px;
-      min-height:100px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 15px 0;
     }
 
-    .message {
-      max-width:90%;
-      padding:15px 17px;
-      border-radius:16px;
-      line-height:1.65;
-      overflow-wrap:anywhere;
+    .bubble {
+      max-width: 96%;
+      padding: 13px 15px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
-    .message.user {
-      align-self:flex-end;
-      background:#12516b;
-      border:1px solid rgba(69,217,237,.2);
+    .bubble.user {
+      align-self: flex-end;
+      background: #145574;
     }
 
-    .message.assistant {
-      align-self:flex-start;
-      background:var(--panel);
-      border:1px solid var(--border);
+    .bubble.assistant {
+      align-self: flex-start;
+      background: #102f43;
+      border: 1px solid #1e5068;
     }
 
-    .message pre {
-      overflow-x:auto;
-      background:#030b12;
-      padding:12px;
-      border-radius:9px;
+    .bubble pre {
+      overflow-x: auto;
+      white-space: pre-wrap;
+      background: #06131d;
+      padding: 11px;
+      border-radius: 9px;
     }
 
-    .message code { overflow-wrap:anywhere; }
-    .message a,.sources a { color:var(--cyan); }
-    .message img { max-width:100%; border-radius:12px; }
-
-    .sources {
-      margin-top:12px;
-      padding-top:10px;
-      border-top:1px solid var(--border);
-      font-size:13px;
+    .bubble code {
+      background: #06131d;
+      padding: 2px 5px;
+      border-radius: 5px;
     }
 
-    .sources a {
-      display:block;
-      margin:7px 0;
-      overflow-wrap:anywhere;
+    .bubble a, .source-list a { color: #65e8ed; }
+
+    .source-list {
+      display: grid;
+      gap: 7px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
     }
 
-    .composer-wrap {
-      position:sticky;
-      bottom:0;
-      padding:15px 0 8px;
-      background:linear-gradient(transparent,var(--bg) 20%);
-      z-index:5;
+    .result-images {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0;
     }
+
+    .result-images img {
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    .speaker { margin-top: 12px; }
 
     .composer {
-      border:1px solid rgba(69,217,237,.3);
-      background:#0c2030;
-      border-radius:18px;
-      padding:12px;
-      box-shadow:0 10px 40px rgba(0,0,0,.2);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 9px;
+      margin-top: 13px;
     }
 
     .composer textarea {
-      width:100%;
-      min-height:55px;
-      max-height:180px;
-      resize:vertical;
-      background:transparent;
-      border:none;
-      outline:none;
-      color:var(--text);
-      padding:9px;
-      line-height:1.5;
+      width: 100%;
+      min-height: 65px;
+      max-height: 220px;
+      resize: vertical;
+      padding: 14px;
+      color: white;
+      background: #061a28;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      outline: none;
     }
 
-    .composer-actions {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:8px;
-      flex-wrap:wrap;
+    .composer textarea:focus { border-color: var(--cyan); }
+    .composer button { min-width: 100px; }
+
+    .status {
+      min-height: 24px;
+      margin: 9px 2px;
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    .action-group {
-      display:flex;
-      align-items:center;
-      gap:7px;
-      flex-wrap:wrap;
-    }
-
-    .action-button {
-      border:1px solid var(--border);
-      background:#122e40;
-      color:var(--text);
-      border-radius:10px;
-      padding:10px 13px;
-    }
-
-    .action-button:hover { border-color:var(--cyan); }
-
-    .send-button {
-      background:linear-gradient(135deg,#49e2ee,#168fc4);
-      color:#00141e;
-      border:none;
-      font-weight:800;
-      padding:11px 22px;
-      border-radius:11px;
-    }
-
-    .send-button:disabled { opacity:.5; cursor:not-allowed; }
-    .selected-files { color:var(--muted); font-size:12px; padding:5px; }
-    .status { color:var(--muted); font-size:12px; min-height:20px; margin:8px 4px; }
-
-    .image-result img {
-      max-width:100%;
-      display:block;
-      margin:15px auto;
-      border-radius:14px;
-    }
-
-    .image-tools {
-      display:none;
-      gap:10px;
-      margin-top:12px;
-      justify-content:center;
+    .filelist button {
+      padding: 3px 8px;
+      margin-left: 5px;
     }
 
     .auth-panel {
-      display:none;
-      position:fixed;
-      inset:0;
-      z-index:100;
-      background:rgba(0,0,0,.75);
-      align-items:center;
-      justify-content:center;
-      padding:18px;
+      margin: 12px 0;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #0b2538;
     }
 
-    .auth-panel.open { display:flex; }
-
-    .auth-box {
-      width:min(100%,420px);
-      background:#0c2030;
-      border:1px solid var(--border);
-      border-radius:18px;
-      padding:24px;
-      position:relative;
+    .auth-form {
+      display: grid;
+      gap: 10px;
+      max-width: 440px;
+      margin: auto;
     }
 
-    .auth-box h2 { margin-top:0; }
-
-    .auth-box input {
-      width:100%;
-      padding:13px;
-      margin:7px 0;
-      border:1px solid var(--border);
-      border-radius:10px;
-      background:#061522;
-      color:white;
+    .auth-form input {
+      padding: 12px;
+      color: white;
+      background: #061522;
+      border: 1px solid var(--line);
+      border-radius: 10px;
     }
 
-    .auth-box button { margin-top:8px; }
-
-    .auth-close {
-      position:absolute;
-      right:15px;
-      top:12px;
-      background:transparent;
-      color:white;
-      border:none;
-      font-size:24px;
+    .auth-links {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
 
-    .auth-status { color:var(--muted); font-size:13px; min-height:20px; }
-    .backdrop { display:none; }
-
-    .footer {
-      text-align:center;
-      padding:20px;
-      color:#718b9b;
-      font-size:12px;
+    .auth-links button {
+      border: 0;
+      color: var(--cyan);
+      background: transparent;
+      text-decoration: underline;
     }
 
-    @media(max-width:850px) {
-      .sidebar { transform:translateX(-100%); }
-      .sidebar.open { transform:translateX(0); }
-      .main { margin-left:0; width:100%; }
-      .menu-toggle { display:block; }
+    footer {
+      padding: 23px;
+      color: #789bad;
+      font-size: 12px;
+      text-align: center;
+    }
 
-      .backdrop.open {
-        display:block;
-        position:fixed;
-        inset:0;
-        background:rgba(0,0,0,.6);
-        z-index:15;
+    [hidden] { display: none !important; }
+
+    @media (max-width: 760px) {
+      .app { padding: 9px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { position: static; }
+      .side-nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
       }
-    }
-
-    @media(max-width:600px) {
-      .content { padding:15px 12px; }
-      .topbar { padding:0 13px; }
-      .modes { grid-template-columns:repeat(2,1fr); }
-      .message { max-width:96%; }
-      .welcome { padding-top:15px; }
-      .composer-actions { align-items:stretch; }
-      .send-button { flex:1; }
-      #teslaAvatarImage { max-height:300px; }
+      .main { padding: 12px; }
+      .top h1 { font-size: 16px; }
+      .top-actions { display: none; }
+      .modebar { grid-template-columns: 1fr 1fr; }
+      .composer { grid-template-columns: 1fr; }
+      .composer button { min-height: 48px; }
+      .bubble { max-width: 100%; }
+      .avatar-panel { border-radius: 16px; }
     }
   </style>
 </head>
 
 <body>
-<div class="app">
+  <div class="app">
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-logo">N</div>
-      <span>NICOLA TESLA AI</span>
-    </div>
-
-    <button class="side-button" id="newChat">＋ New conversation</button>
-
-    <div>
-      <div class="sidebar-label">YOUR AI MODES</div>
-      <button class="side-button" data-mode="chat">💬 AI Chat</button>
-      <button class="side-button" data-mode="research">🔎 Deep Research</button>
-      <button class="side-button" data-mode="coding">💻 Advanced Coding</button>
-      <button class="side-button" data-mode="image">🎨 Image Creation</button>
-    </div>
-
-    <div>
-      <div class="sidebar-label">CONVERSATION</div>
-      <button class="side-button" id="clearChat">Clear conversation</button>
-    </div>
-
-    <div class="sidebar-spacer"></div>
-
-    <div class="account-controls" id="sidebarAccountControls">
-      <div id="accountInfo"></div>
-      <button class="side-button" id="openLogin">Login</button>
-      <button class="side-button" id="openRegister">Create account</button>
-      <button class="side-button" id="logoutButton" style="display:none">Logout</button>
-    </div>
-  </aside>
-
-  <div class="backdrop" id="sidebarBackdrop"></div>
-
-  <main class="main">
-    <header class="topbar">
-      <div class="top-left">
-        <button class="menu-toggle" id="menuToggle">☰</button>
-        <div class="brand">
-          <div class="brand-logo">N</div>
-          <span>NICOLA TESLA AI</span>
-        </div>
+    <header class="top">
+      <div class="logo">N</div>
+      <div>
+        <h1>NICOLA TESLA AI</h1>
+        <p>Your intelligent AI assistant</p>
       </div>
-      <span class="online">● AI SYSTEM</span>
+
+      <div class="top-actions">
+        <button id="openLogin" type="button">Log in</button>
+        <button id="openRegister" type="button">Create account</button>
+        <button id="logoutButton" type="button" hidden>Log out</button>
+      </div>
     </header>
 
-    <div class="content">
+    <section class="auth-panel" id="authPanel" hidden>
+      <h2 id="authTitle">Welcome</h2>
+      <p id="authDescription">Sign in or create your account.</p>
 
-      <!-- THIS SECTION STAYS VISIBLE DURING EVERY CHAT -->
-      <section class="tesla-permanent" id="teslaPermanent">
-        <div class="tesla-frame">
-          <img
-            id="teslaAvatarImage"
-            src="/assets/tesla-avatar.png"
-            alt="Nikola Tesla portrait"
-            loading="eager"
-          >
+      <form class="auth-form" id="authForm">
+        <input id="authName" placeholder="Your name" autocomplete="name" hidden>
+        <input id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
+        <input id="authPassword" type="password" placeholder="Password" minlength="6" required>
+        <button class="primary" id="authSubmit" type="submit">Log in</button>
+        <button id="googleLogin" type="button">Continue with Google</button>
+        <button id="guestLogin" type="button">Continue as guest</button>
+      </form>
+
+      <div class="auth-links">
+        <button id="forgotPassword" type="button">Forgot password?</button>
+        <button id="switchAuthMode" type="button">Create an account</button>
+        <button id="closeAuth" type="button">Close</button>
+      </div>
+
+      <div id="authStatus" role="status"></div>
+    </section>
+
+    <div class="layout">
+
+      <aside class="side" id="sidebar">
+        <h3>Workspace</h3>
+
+        <div class="side-nav">
+          <button id="newChat" type="button">＋ New chat</button>
+          <button id="clearChat" type="button">Clear conversation</button>
+          <button id="openLoginSide" type="button">Log in</button>
+          <button id="openRegisterSide" type="button">Create account</button>
+          <button id="logoutSide" type="button" hidden>Log out</button>
         </div>
-        <div class="tesla-caption">NIKOLA TESLA AI</div>
-      </section>
 
-      <!-- WELCOME TEXT CAN DISAPPEAR; TESLA ABOVE IT WILL NOT -->
-      <section class="welcome" id="welcome">
-        <h1>Welcome to NICOLA TESLA AI</h1>
-        <p>
-          Intelligence. Research. Technology. Creativity.
-          <br>
-          Your advanced AI assistant.
-        </p>
+        <div class="account">
+          <div class="account-info" id="accountInfo">Guest access</div>
+          <div class="filelist">History is stored in this browser.</div>
+        </div>
+      </aside>
 
-        <div class="language-row">
-          <label for="languageSelect">Language:</label>
-          <select id="languageSelect">
+      <main class="main">
+
+        <section class="welcome" id="welcomeCard">
+
+          <div class="avatar-panel" id="teslaAvatarPanel">
+            <img
+              id="teslaAvatarImage"
+              src="/assets/tesla-avatar.png"
+              alt="NICOLA TESLA AI portrait"
+              loading="eager"
+            >
+            <canvas id="teslaAvatarCanvas" aria-label="Animated Tesla avatar"></canvas>
+          </div>
+
+          <div class="avatar-status" id="teslaAvatarStatus">
+            NICOLA TESLA AI is ready.
+          </div>
+
+          <h2>NICOLA TESLA AI</h2>
+
+          <p>
+            Ask questions, investigate complex subjects, build software,
+            analyse documents or explore new ideas.
+          </p>
+
+          <div class="avatar-actions">
+            <button id="speakWelcome" type="button">🔊 Speak welcome</button>
+            <button id="avatarStartMic" type="button">🎙️ Test live avatar</button>
+            <button id="avatarStopMic" type="button" hidden>■ Stop microphone</button>
+          </div>
+        </section>
+
+        <div class="modebar" role="group" aria-label="Choose AI mode">
+          <button class="mode active" data-mode="chat" type="button">
+            💬 Chat<small>General assistant</small>
+          </button>
+          <button class="mode" data-mode="research" type="button">
+            🔎 Deep Research<small>Sources & evidence</small>
+          </button>
+          <button class="mode" data-mode="coding" type="button">
+            💻 Advanced Coding<small>Build & debug</small>
+          </button>
+          <button class="mode" data-mode="image" type="button">
+            🎨 Image Creation<small>Generate artwork</small>
+          </button>
+        </div>
+
+        <div class="controls">
+          <label for="language">Language</label>
+          <select id="language">
             <option value="en">English</option>
             <option value="el">Ελληνικά</option>
             <option value="zh">中文</option>
@@ -551,190 +536,49 @@
             <option value="es">Español</option>
           </select>
 
-          <button class="action-button" id="speakWelcome">
-            🔊 Welcome
-          </button>
+          <label>
+            <input id="webSearch" type="checkbox">
+            Search web in Chat mode
+          </label>
+
+          <label for="fileInput">📎 Attach files</label>
+          <input
+            id="fileInput"
+            type="file"
+            multiple
+            accept=".txt,.md,.csv,.json,.pdf,.docx,.js,.ts,.html,.css,.py,.java,.xml,.log"
+          >
+
+          <button id="micButton" type="button">🎙️ Speak</button>
         </div>
-      </section>
 
-      <div class="mode-heading">
-        SELECT YOUR AI EXPERIENCE
-      </div>
+        <div class="filelist" id="selectedFiles">No files selected.</div>
 
-      <section class="modes" id="modeSelector">
-        <button class="mode-card active" data-mode="chat">
-          <span class="mode-icon">💬</span>
-          <span class="mode-name">AI Chat</span>
-        </button>
+        <div class="messages" id="chat" aria-live="polite"></div>
 
-        <button class="mode-card" data-mode="research">
-          <span class="mode-icon">🔎</span>
-          <span class="mode-name">Deep Research</span>
-        </button>
-
-        <button class="mode-card" data-mode="coding">
-          <span class="mode-icon">💻</span>
-          <span class="mode-name">Advanced Coding</span>
-        </button>
-
-        <button class="mode-card" data-mode="image">
-          <span class="mode-icon">🎨</span>
-          <span class="mode-name">Image Creation</span>
-        </button>
-      </section>
-
-      <section class="chat" id="chat">
-        <div class="messages" id="messages"></div>
-      </section>
-
-      <section class="composer-wrap">
         <form class="composer" id="composer">
-
           <textarea
             id="message"
             placeholder="Ask NICOLA TESLA AI anything..."
-            rows="2"
+            required
           ></textarea>
-
-          <div class="selected-files" id="selectedFiles"></div>
-
-          <div class="composer-actions">
-            <div class="action-group">
-              <button
-                type="button"
-                class="action-button"
-                id="attachButton"
-                title="Attach files"
-              >＋ Attach</button>
-
-              <input
-                type="file"
-                id="fileInput"
-                multiple
-                accept=".txt,.md,.csv,.json,.pdf,.docx"
-                hidden
-              >
-
-              <button
-                type="button"
-                class="action-button"
-                id="micButton"
-                title="Voice input"
-              >🎤</button>
-
-              <button
-                type="button"
-                class="action-button"
-                id="voiceButton"
-                title="Voice output"
-              >🔊</button>
-
-              <label class="action-button" style="font-size:12px">
-                <input type="checkbox" id="webSearch">
-                Web search
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              class="send-button"
-              id="send"
-            >Send ➤</button>
-          </div>
+          <button class="primary" id="send" type="submit">Send ➤</button>
         </form>
 
-        <div class="status" id="status">Ready.</div>
-      </section>
+        <div class="status" id="status" role="status">
+          Ready. Choose a mode and enter your request.
+        </div>
 
-      <div id="imageResult"></div>
-
-      <div class="image-tools" id="imageTools">
-        <button class="action-button" id="downloadImage">
-          Download image
-        </button>
-      </div>
-
+      </main>
     </div>
 
-    <footer class="footer">
-      NICOLA TESLA AI · Advanced Artificial Intelligence
+    <footer>
+      © <span id="year"></span> NICOLA TESLA AI.
+      AI results should be independently verified for important decisions.
     </footer>
-  </main>
-</div>
-
-<!-- FIREBASE LOGIN PANEL -->
-<div class="auth-panel" id="authPanel">
-  <div class="auth-box">
-    <button class="auth-close" id="closeAuth">×</button>
-
-    <h2 id="authTitle">Welcome</h2>
-
-    <form id="authForm">
-      <input
-        id="authName"
-        type="text"
-        placeholder="Your name"
-        autocomplete="name"
-      >
-
-      <input
-        id="authEmail"
-        type="email"
-        placeholder="Email address"
-        autocomplete="email"
-        required
-      >
-
-      <input
-        id="authPassword"
-        type="password"
-        placeholder="Password"
-        autocomplete="current-password"
-        required
-      >
-
-      <button
-        type="submit"
-        class="send-button"
-        id="authSubmit"
-        style="width:100%"
-      >Login</button>
-    </form>
-
-    <button
-      type="button"
-      class="action-button"
-      id="googleLogin"
-      style="width:100%"
-    >Continue with Google</button>
-
-    <button
-      type="button"
-      class="action-button"
-      id="guestLogin"
-      style="width:100%"
-    >Continue as guest</button>
-
-    <button
-      type="button"
-      class="action-button"
-      id="forgotPassword"
-      style="width:100%"
-    >Forgot password?</button>
-
-    <button
-      type="button"
-      class="action-button"
-      id="switchAuthMode"
-      style="width:100%"
-    >Create an account</button>
-
-    <p class="auth-status" id="authStatus"></p>
   </div>
-</div>
 
-<script type="module" src="/firebase-auth.js"></script>
-<script type="module" src="/app.js"></script>
-
+  <script type="module" src="/firebase-auth.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
