@@ -2,1098 +2,977 @@
 (() => {
   "use strict";
 
-  // ==========================================
-  // NICOLA TESLA AI - MAIN APPLICATION
-  // ==========================================
-
-  const API_BASE = window.NICOLA_TESLA_API_BASE || "";
-
   const $ = (selector) => document.querySelector(selector);
 
-  const elements = {
-    sidebar: $("#sidebar"),
-    menuToggle: $("#menuToggle"),
-    sidebarBackdrop: $("#sidebarBackdrop"),
+  const chat = $("#chat");
+  const form = $("#composer");
+  const input = $("#message");
+  const send = $("#send");
+  const status = $("#status");
+  const fileInput = $("#fileInput");
+  const selectedFilesEl = $("#selectedFiles");
+  const language = $("#language");
+  const webSearch = $("#webSearch");
+  const welcomeCard = $("#welcomeCard");
+  const avatarPanel = $("#teslaAvatarPanel");
+  const avatarImage = $("#teslaAvatarImage");
+  const avatarCanvas = $("#teslaAvatarCanvas");
+  const avatarStatus = $("#teslaAvatarStatus");
 
-    welcome: $("#welcome"),
-    chat: $("#chat"),
-    messages: $("#messages"),
-
-    composer: $("#composer"),
-    message: $("#message"),
-    send: $("#send"),
-    status: $("#status"),
-
-    language: $("#languageSelect"),
-
-    fileInput: $("#fileInput"),
-    attachButton: $("#attachButton"),
-    selectedFiles: $("#selectedFiles"),
-
-    webSearch: $("#webSearch"),
-
-    micButton: $("#micButton"),
-    voiceButton: $("#voiceButton"),
-    speakWelcome: $("#speakWelcome"),
-
-    newChat: $("#newChat"),
-    clearChat: $("#clearChat"),
-
-    imageResult: $("#imageResult"),
-    imageTools: $("#imageTools"),
-    downloadImage: $("#downloadImage"),
-
-    modeSelector: $("#modeSelector")
-  };
-
-  const STORAGE_KEY = "nicolaTeslaAI.history.v5";
+  const API_BASE = String(
+    window.NICOLA_TESLA_API_BASE || ""
+  ).replace(/\/$/, "");
 
   const MAX_FILES = 4;
-  const MAX_FILE_SIZE = 12 * 1024 * 1024;
+  const MAX_FILE_BYTES = 12 * 1024 * 1024;
+  const HISTORY_KEY = "nicolaTeslaAI.history.v3";
 
-  let currentMode = "chat";
-  let conversation = [];
+  let history = [];
   let selectedFiles = [];
-  let currentImageUrl = null;
-  let isSending = false;
+  let speaking = false;
   let recognition = null;
-  let speechAudio = null;
-
-  // ==========================================
-  // LANGUAGE TEXT
-  // ==========================================
+  let activeMode = "chat";
 
   const translations = {
     en: {
-      placeholder: "Ask NICOLA TESLA AI anything...",
-      ready: "Ready.",
-      thinking: "NICOLA TESLA AI is thinking...",
-      searching: "Researching the internet...",
-      generating: "Creating your image...",
-      error: "Something went wrong.",
-      send: "Send ➤",
-      empty: "Please enter a message.",
-      voice: "Voice generation failed.",
-      welcome: "Welcome to NICOLA TESLA AI. How can I help you today?",
-      fileError: "Unsupported file or file too large.",
-      noSpeech: "Voice input is not supported by this browser."
+      ready: "Ready. How can I help you?",
+      thinking: "NICOLA TESLA AI is thinking…",
+      error: "I couldn't complete that request.",
+      placeholder: "Ask NICOLA TESLA AI anything…",
+      listen: "🔊 Listen",
+      avatar: "Tesla portrait ready. Voice playback is available.",
+      micUnavailable: "Voice input is not supported by this browser.",
+      listening: "Listening… speak now.",
+      stopped: "Voice input stopped."
     },
-
     el: {
-      placeholder: "Ρωτήστε οτιδήποτε το NICOLA TESLA AI...",
-      ready: "Έτοιμο.",
-      thinking: "Το NICOLA TESLA AI σκέφτεται...",
-      searching: "Έρευνα στο διαδίκτυο...",
-      generating: "Δημιουργία εικόνας...",
-      error: "Παρουσιάστηκε πρόβλημα.",
-      send: "Αποστολή ➤",
-      empty: "Γράψτε πρώτα το μήνυμά σας.",
-      voice: "Η δημιουργία φωνής απέτυχε.",
-      welcome: "Καλώς ήρθατε στο NICOLA TESLA AI. Πώς μπορώ να σας βοηθήσω;",
-      fileError: "Μη υποστηριζόμενο αρχείο ή πολύ μεγάλο αρχείο.",
-      noSpeech: "Η φωνητική εισαγωγή δεν υποστηρίζεται από αυτόν τον browser."
-    },
-
-    zh: {
-      placeholder: "向 NICOLA TESLA AI 提问...",
-      ready: "准备就绪。",
-      thinking: "AI 正在思考...",
-      searching: "正在搜索互联网...",
-      generating: "正在生成图像...",
-      error: "发生错误。",
-      send: "发送 ➤",
-      empty: "请输入消息。",
-      voice: "语音生成失败。",
-      welcome: "欢迎使用 NICOLA TESLA AI。今天我能为您做些什么？",
-      fileError: "不支持的文件或文件过大。",
-      noSpeech: "此浏览器不支持语音输入。"
-    },
-
-    ru: {
-      placeholder: "Задайте вопрос NICOLA TESLA AI...",
-      ready: "Готово.",
-      thinking: "AI думает...",
-      searching: "Поиск в интернете...",
-      generating: "Создание изображения...",
-      error: "Произошла ошибка.",
-      send: "Отправить ➤",
-      empty: "Введите сообщение.",
-      voice: "Не удалось создать голос.",
-      welcome: "Добро пожаловать в NICOLA TESLA AI. Чем могу помочь?",
-      fileError: "Файл не поддерживается или слишком большой.",
-      noSpeech: "Этот браузер не поддерживает голосовой ввод."
-    },
-
-    uk: {
-      placeholder: "Запитайте NICOLA TESLA AI...",
-      ready: "Готово.",
-      thinking: "AI думає...",
-      searching: "Пошук в інтернеті...",
-      generating: "Створення зображення...",
-      error: "Сталася помилка.",
-      send: "Надіслати ➤",
-      empty: "Введіть повідомлення.",
-      voice: "Не вдалося створити голос.",
-      welcome: "Ласкаво просимо до NICOLA TESLA AI. Чим можу допомогти?",
-      fileError: "Файл не підтримується або завеликий.",
-      noSpeech: "Цей браузер не підтримує голосове введення."
-    },
-
-    it: {
-      placeholder: "Chiedi qualsiasi cosa a NICOLA TESLA AI...",
-      ready: "Pronto.",
-      thinking: "L'AI sta pensando...",
-      searching: "Ricerca su Internet...",
-      generating: "Creazione immagine...",
-      error: "Si è verificato un errore.",
-      send: "Invia ➤",
-      empty: "Inserisci un messaggio.",
-      voice: "Generazione vocale non riuscita.",
-      welcome: "Benvenuto in NICOLA TESLA AI. Come posso aiutarti?",
-      fileError: "File non supportato o troppo grande.",
-      noSpeech: "Questo browser non supporta l'input vocale."
-    },
-
-    es: {
-      placeholder: "Pregunta cualquier cosa a NICOLA TESLA AI...",
-      ready: "Listo.",
-      thinking: "La IA está pensando...",
-      searching: "Buscando en Internet...",
-      generating: "Creando imagen...",
-      error: "Se produjo un error.",
-      send: "Enviar ➤",
-      empty: "Escribe un mensaje.",
-      voice: "Error al generar la voz.",
-      welcome: "Bienvenido a NICOLA TESLA AI. ¿Cómo puedo ayudarte?",
-      fileError: "Archivo no compatible o demasiado grande.",
-      noSpeech: "Este navegador no admite entrada de voz."
+      ready: "Έτοιμος. Πώς μπορώ να βοηθήσω;",
+      thinking: "Το NICOLA TESLA AI σκέφτεται…",
+      error: "Δεν ολοκληρώθηκε το αίτημα.",
+      placeholder: "Ρωτήστε το NICOLA TESLA AI…",
+      listen: "🔊 Ακρόαση",
+      avatar: "Το πορτρέτο Tesla είναι έτοιμο. Η αναπαραγωγή φωνής είναι διαθέσιμη.",
+      micUnavailable: "Η φωνητική εισαγωγή δεν υποστηρίζεται από αυτόν τον browser.",
+      listening: "Ακούω… μιλήστε τώρα.",
+      stopped: "Η φωνητική εισαγωγή σταμάτησε."
     }
   };
 
-  function t(key) {
-    const language = elements.language?.value || "en";
+  const t = (key) =>
+    (translations[language.value] || translations.en)[key] ||
+    translations.en[key];
 
-    return (
-      translations[language]?.[key] ||
-      translations.en[key] ||
-      key
-    );
-  }
-
-  // ==========================================
-  // STATUS
-  // ==========================================
+  const api = (path) => `${API_BASE}${path}`;
 
   function setStatus(message) {
-    if (elements.status) {
-      elements.status.textContent = message;
+    if (status) status.textContent = message;
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  function safeLink(label, rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+
+      if (url.protocol !== "https:" && url.protocol !== "http:") {
+        return escapeHtml(label);
+      }
+
+      return `<a href="${escapeHtml(url.href)}"
+        target="_blank"
+        rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+    } catch (_) {
+      return escapeHtml(label);
     }
   }
 
-  // ==========================================
-  // SAFE TEXT AND MARKDOWN RENDERING
-  // ==========================================
+  function inlineMarkdown(value) {
+    let output = escapeHtml(value);
 
-  function escapeHTML(value) {
-    return String(value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
-  function renderMarkdown(value) {
-    let text = escapeHTML(value);
-
-    const codeBlocks = [];
-
-    text = text.replace(
-      /```([\s\S]*?)```/g,
-      (match, code) => {
-        const index = codeBlocks.length;
-
-        codeBlocks.push(
-          `<pre><code>${code.trim()}</code></pre>`
-        );
-
-        return `%%CODEBLOCK${index}%%`;
-      }
-    );
-
-    text = text.replace(
-      /`([^`\n]+)`/g,
+    output = output.replace(
+      /`([^`]+)`/g,
       "<code>$1</code>"
     );
 
-    text = text.replace(
-      /^### (.*)$/gm,
-      "<h3>$1</h3>"
-    );
-
-    text = text.replace(
-      /^## (.*)$/gm,
-      "<h2>$1</h2>"
-    );
-
-    text = text.replace(
-      /^# (.*)$/gm,
-      "<h1>$1</h1>"
-    );
-
-    text = text.replace(
-      /\*\*(.*?)\*\*/g,
+    output = output.replace(
+      /\*\*(.+?)\*\*/g,
       "<strong>$1</strong>"
     );
 
-    text = text.replace(
-      /\*(.*?)\*/g,
+    output = output.replace(
+      /\*(.+?)\*/g,
       "<em>$1</em>"
     );
 
-    text = text.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    output = output.replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      (_, label, url) => safeLink(label, url)
     );
 
-    text = text.replace(
-      /(^|\s)(https?:\/\/[^\s<]+)/g,
-      '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
-    );
-
-    text = text.replace(
-      /^\s*[-*] (.*)$/gm,
-      "<li>$1</li>"
-    );
-
-    text = text.replace(
-      /(<li>.*<\/li>)/gs,
-      "<ul>$1</ul>"
-    );
-
-    text = text.replace(/\n/g, "<br>");
-
-    codeBlocks.forEach((code, index) => {
-      text = text.replace(
-        `%%CODEBLOCK${index}%%`,
-        code
-      );
-    });
-
-    return text;
+    return output;
   }
 
-  // ==========================================
-  // MESSAGE DISPLAY
-  // ==========================================
+  function renderMarkdown(markdown) {
+    const lines = String(markdown || "")
+      .replace(/\r/g, "")
+      .split("\n");
 
-  function addMessage(role, content, sources = []) {
-    if (!elements.messages) return;
+    const output = [];
 
-    const message = document.createElement("div");
+    let listType = null;
+    let inCode = false;
+    let codeLines = [];
 
-    message.className =
-      `message ${role === "user" ? "user" : "assistant"}`;
+    const closeList = () => {
+      if (listType) {
+        output.push(`</${listType}>`);
+        listType = null;
+      }
+    };
 
-    message.innerHTML = renderMarkdown(content);
+    for (const line of lines) {
+      if (/^\s*```/.test(line)) {
+        closeList();
 
-    if (sources.length) {
-      const sourceBox = document.createElement("div");
+        if (inCode) {
+          output.push(
+            `<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
+          );
 
-      sourceBox.className = "sources";
-
-      const heading = document.createElement("strong");
-
-      heading.textContent = "Sources";
-
-      sourceBox.appendChild(heading);
-
-      sources.forEach((source, index) => {
-        try {
-          const url = new URL(source.url);
-
-          if (!["http:", "https:"].includes(url.protocol)) {
-            return;
-          }
-
-          const link = document.createElement("a");
-
-          link.href = url.href;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-
-          link.textContent =
-            `${index + 1}. ${source.title || source.url}`;
-
-          sourceBox.appendChild(link);
-
-        } catch {
-          // Ignore invalid source links.
+          codeLines = [];
+          inCode = false;
+        } else {
+          inCode = true;
         }
-      });
 
-      message.appendChild(sourceBox);
+        continue;
+      }
+
+      if (inCode) {
+        codeLines.push(line);
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,3})\s+(.+)/);
+
+      if (heading) {
+        closeList();
+
+        const level = heading[1].length;
+
+        output.push(
+          `<h${level}>${inlineMarkdown(heading[2])}</h${level}>`
+        );
+
+        continue;
+      }
+
+      const item = line.match(
+        /^\s*([-*]|\d+[.)])\s+(.+)/
+      );
+
+      if (item) {
+        const nextType = /^\d/.test(item[1]) ? "ol" : "ul";
+
+        if (listType !== nextType) {
+          closeList();
+          listType = nextType;
+          output.push(`<${listType}>`);
+        }
+
+        output.push(
+          `<li>${inlineMarkdown(item[2])}</li>`
+        );
+
+        continue;
+      }
+
+      closeList();
+
+      if (/^\s*---+\s*$/.test(line)) {
+        output.push("<hr>");
+      } else if (line.trim()) {
+        output.push(`<p>${inlineMarkdown(line)}</p>`);
+      }
     }
 
-    elements.messages.appendChild(message);
+    closeList();
 
-    elements.chat?.classList.add("active");
-
-    if (elements.welcome) {
-      elements.welcome.style.display = "none";
+    if (inCode) {
+      output.push(
+        `<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
+      );
     }
 
-    message.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest"
-    });
-
-    return message;
+    return output.join("");
   }
-
-  // ==========================================
-  // CONVERSATION HISTORY
-  // ==========================================
 
   function saveHistory() {
     try {
       localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(conversation.slice(-40))
+        HISTORY_KEY,
+        JSON.stringify(history.slice(-30))
       );
-    } catch (error) {
-      console.warn("History could not be saved:", error);
+    } catch (_) {
+      // Storage restrictions should not stop chat.
     }
   }
 
-  function restoreHistory() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+  function addBubble(role, content, options = {}) {
+    const bubble = document.createElement("article");
 
-      if (!saved) return;
+    bubble.className = `bubble ${role}`;
 
-      const parsed = JSON.parse(saved);
-
-      if (!Array.isArray(parsed)) return;
-
-      conversation = parsed.slice(-40);
-
-      if (conversation.length) {
-        elements.welcome.style.display = "none";
-        elements.chat?.classList.add("active");
-
-        conversation.forEach(item => {
-          if (
-            item.role === "user" ||
-            item.role === "assistant"
-          ) {
-            addMessage(item.role, item.content);
-          }
-        });
-      }
-
-    } catch (error) {
-      console.warn("Could not restore history:", error);
-    }
-  }
-
-  function clearConversation() {
-    conversation = [];
-
-    if (elements.messages) {
-      elements.messages.innerHTML = "";
+    if (role === "assistant") {
+      bubble.innerHTML = renderMarkdown(content);
+    } else {
+      bubble.textContent = String(content || "");
     }
 
-    elements.chat?.classList.remove("active");
+    if (options.files && options.files.length) {
+      const note = document.createElement("div");
 
-    if (elements.welcome) {
-      elements.welcome.style.display = "";
+      note.className = "file-note";
+      note.textContent = `📎 ${options.files.join(", ")}`;
+
+      bubble.appendChild(note);
     }
 
-    localStorage.removeItem(STORAGE_KEY);
+    chat.appendChild(bubble);
 
-    clearImage();
-
-    setStatus(t("ready"));
-
-    closeSidebar();
-  }
-
-  // ==========================================
-  // MODE SELECTION
-  // ==========================================
-
-  function setMode(mode) {
-    const allowed = [
-      "chat",
-      "research",
-      "coding",
-      "image"
-    ];
-
-    if (!allowed.includes(mode)) {
-      mode = "chat";
-    }
-
-    currentMode = mode;
-
-    document.querySelectorAll("[data-mode]").forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.mode === mode
-      );
+    bubble.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth"
     });
 
-    const placeholders = {
-      chat: "Ask NICOLA TESLA AI anything...",
-      research: "What would you like me to research?",
-      coding: "Describe the software or code you want to build...",
-      image: "Describe the image you want to create..."
+    return bubble;
+  }
+
+  function addSources(bubble, sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+
+    const box = document.createElement("div");
+    box.className = "source-list";
+
+    const title = document.createElement("strong");
+
+    title.textContent =
+      language.value === "el" ? "Πηγές" : "Sources";
+
+    box.appendChild(title);
+
+    sources.slice(0, 8).forEach((source) => {
+      if (!source || !source.url) return;
+
+      const item = document.createElement("div");
+
+      item.innerHTML = safeLink(
+        source.title || source.url,
+        source.url
+      );
+
+      box.appendChild(item);
+    });
+
+    if (box.children.length > 1) {
+      bubble.appendChild(box);
+    }
+  }
+
+  function addImages(bubble, images) {
+    if (!Array.isArray(images) || !images.length) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "result-images";
+
+    images.slice(0, 6).forEach((item) => {
+      try {
+        const url = new URL(item.url);
+
+        if (
+          url.protocol !== "https:" &&
+          url.protocol !== "http:"
+        ) return;
+
+        const image = document.createElement("img");
+
+        image.src = url.href;
+        image.alt = item.description || "Research image";
+        image.loading = "lazy";
+
+        wrap.appendChild(image);
+      } catch (_) {}
+    });
+
+    if (wrap.children.length) {
+      bubble.appendChild(wrap);
+    }
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    speaking = false;
+  }
+
+  function speak(value) {
+    if (!("speechSynthesis" in window)) {
+      setStatus(
+        language.value === "el"
+          ? "Η ομιλία δεν υποστηρίζεται σε αυτόν τον browser."
+          : "Speech is not supported by this browser."
+      );
+
+      return;
+    }
+
+    if (speaking) {
+      stopSpeaking();
+      setStatus(t("ready"));
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(
+      String(value || "").slice(0, 4500)
+    );
+
+    const speechLanguages = {
+      en: "en-GB",
+      el: "el-GR",
+      it: "it-IT",
+      es: "es-ES",
+      ru: "ru-RU",
+      uk: "uk-UA",
+      zh: "zh-CN"
     };
 
-    if (elements.message) {
-      elements.message.placeholder =
-        placeholders[mode] || t("placeholder");
-    }
+    utterance.lang =
+      speechLanguages[language.value] || "en-GB";
 
-    if (elements.webSearch) {
-      elements.webSearch.checked =
-        mode === "research";
-    }
+    utterance.rate = 0.94;
+    utterance.pitch = 0.9;
 
-    if (mode === "image") {
-      setStatus("Image Creation mode selected.");
-    } else if (mode === "research") {
-      setStatus("Deep Research mode selected.");
-    } else if (mode === "coding") {
-      setStatus("Advanced Coding mode selected.");
-    } else {
+    const prefix = utterance.lang.slice(0, 2).toLowerCase();
+
+    const voice = window.speechSynthesis
+      .getVoices()
+      .find((candidate) =>
+        candidate.lang.toLowerCase().startsWith(prefix)
+      );
+
+    if (voice) utterance.voice = voice;
+
+    speaking = true;
+
+    setStatus(
+      language.value === "el"
+        ? "Το NICOLA TESLA AI μιλά…"
+        : "NICOLA TESLA AI is speaking…"
+    );
+
+    utterance.onend = utterance.onerror = () => {
+      speaking = false;
       setStatus(t("ready"));
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function addSpeakButton(bubble, answer) {
+    const button = document.createElement("button");
+
+    button.className = "speaker";
+    button.type = "button";
+    button.textContent = t("listen");
+
+    button.addEventListener("click", () => speak(answer));
+
+    bubble.appendChild(button);
+  }
+
+  function renderFiles() {
+    selectedFilesEl.replaceChildren();
+
+    if (!selectedFiles.length) {
+      selectedFilesEl.textContent =
+        language.value === "el"
+          ? "Δεν έχουν επιλεγεί αρχεία."
+          : "No files selected.";
+
+      return;
     }
-
-    closeSidebar();
-  }
-
-  document.querySelectorAll("[data-mode]").forEach(button => {
-    button.addEventListener("click", () => {
-      setMode(button.dataset.mode);
-    });
-  });
-
-  // ==========================================
-  // SIDEBAR
-  // ==========================================
-
-  function openSidebar() {
-    elements.sidebar?.classList.add("open");
-
-    elements.sidebarBackdrop?.classList.add("open");
-  }
-
-  function closeSidebar() {
-    elements.sidebar?.classList.remove("open");
-
-    elements.sidebarBackdrop?.classList.remove("open");
-  }
-
-  elements.menuToggle?.addEventListener(
-    "click",
-    openSidebar
-  );
-
-  elements.sidebarBackdrop?.addEventListener(
-    "click",
-    closeSidebar
-  );
-
-  elements.newChat?.addEventListener(
-    "click",
-    clearConversation
-  );
-
-  elements.clearChat?.addEventListener(
-    "click",
-    clearConversation
-  );
-
-  // ==========================================
-  // FILE UPLOAD
-  // ==========================================
-
-  elements.attachButton?.addEventListener("click", () => {
-    elements.fileInput?.click();
-  });
-
-  elements.fileInput?.addEventListener(
-    "change",
-    event => {
-      const files = Array.from(event.target.files || []);
-
-      const supportedExtensions =
-        /\.(txt|md|csv|json|pdf|docx)$/i;
-
-      for (const file of files) {
-        if (selectedFiles.length >= MAX_FILES) {
-          break;
-        }
-
-        if (
-          file.size > MAX_FILE_SIZE ||
-          !supportedExtensions.test(file.name)
-        ) {
-          setStatus(t("fileError"));
-          continue;
-        }
-
-        if (
-          !selectedFiles.some(
-            existing => existing.name === file.name &&
-            existing.size === file.size
-          )
-        ) {
-          selectedFiles.push(file);
-        }
-      }
-
-      updateSelectedFiles();
-
-      elements.fileInput.value = "";
-    }
-  );
-
-  function updateSelectedFiles() {
-    if (!elements.selectedFiles) return;
-
-    elements.selectedFiles.innerHTML = "";
 
     selectedFiles.forEach((file, index) => {
-      const item = document.createElement("span");
+      const chip = document.createElement("span");
+      chip.className = "file-chip";
 
-      item.textContent =
-        `${file.name} `;
+      const label = document.createElement("span");
+
+      label.textContent =
+        `${file.name} · ${(file.size / 1048576).toFixed(1)} MB `;
 
       const remove = document.createElement("button");
 
       remove.type = "button";
       remove.textContent = "×";
-      remove.className = "action-button";
-      remove.style.padding = "3px 8px";
+      remove.setAttribute(
+        "aria-label",
+        `Remove ${file.name}`
+      );
 
       remove.addEventListener("click", () => {
         selectedFiles.splice(index, 1);
-
-        updateSelectedFiles();
+        renderFiles();
       });
 
-      item.appendChild(remove);
-
-      elements.selectedFiles.appendChild(item);
+      chip.append(label, remove);
+      selectedFilesEl.appendChild(chip);
     });
   }
 
-  // ==========================================
-  // CHAT API
-  // ==========================================
-
-  async function sendChatMessage(question) {
-    const formData = new FormData();
-
-    formData.append(
-      "messages",
-      JSON.stringify(conversation)
-    );
-
-    formData.append(
-      "language",
-      elements.language?.value || "en"
-    );
-
-    formData.append(
-      "mode",
-      currentMode
-    );
-
-    formData.append(
-      "webSearch",
-      String(
-        elements.webSearch?.checked ||
-        currentMode === "research"
-      )
-    );
-
-    selectedFiles.forEach(file => {
-      formData.append("files", file);
-    });
-
-    const response = await fetch(
-      `${API_BASE}/api/chat`,
-      {
-        method: "POST",
-        body: formData
+  function addFiles(fileList) {
+    for (const file of Array.from(fileList || [])) {
+      if (selectedFiles.length >= MAX_FILES) {
+        setStatus("Maximum four attachments per message.");
+        break;
       }
-    );
 
-    const data = await response.json();
+      if (file.size > MAX_FILE_BYTES) {
+        setStatus(`${file.name} is larger than 12 MB.`);
+        continue;
+      }
 
-    if (!response.ok) {
-      throw new Error(
-        data.error || "AI request failed."
+      const duplicate = selectedFiles.some(
+        (existing) =>
+          existing.name === file.name &&
+          existing.size === file.size &&
+          existing.lastModified === file.lastModified
       );
+
+      if (!duplicate) {
+        selectedFiles.push(file);
+      }
     }
 
-    return data;
+    renderFiles();
   }
 
-  // ==========================================
-  // IMAGE GENERATION
-  // ==========================================
+  function setMode(mode) {
+    activeMode = mode;
 
-  async function generateImage(prompt) {
-    const response = await fetch(
-      `${API_BASE}/api/generate-image`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          prompt
-        })
-      }
-    );
+    document.querySelectorAll("[data-mode]").forEach((button) => {
+      const active = button.dataset.mode === activeMode;
 
-    if (!response.ok) {
-      let error = "Image generation failed.";
-
-      try {
-        const data = await response.json();
-
-        error = data.error || error;
-      } catch {
-        // Keep default error.
-      }
-
-      throw new Error(error);
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.type.startsWith("image/")) {
-      throw new Error("The server did not return an image.");
-    }
-
-    clearImage();
-
-    currentImageUrl = URL.createObjectURL(blob);
-
-    const image = document.createElement("img");
-
-    image.src = currentImageUrl;
-    image.alt = "Image created by NICOLA TESLA AI";
-    image.className = "image-result";
-
-    elements.imageResult?.appendChild(image);
-
-    if (elements.imageTools) {
-      elements.imageTools.style.display = "flex";
-    }
-
-    image.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     });
 
-    return "Your image has been generated successfully.";
+    const prompts = {
+      chat: "Ask NICOLA TESLA AI anything…",
+      research: "What would you like me to research?",
+      coding: "Describe what you want to build or debug…",
+      image: "Describe the image you want…"
+    };
+
+    input.placeholder = prompts[activeMode] || prompts.chat;
   }
 
-  function clearImage() {
-    if (currentImageUrl) {
-      URL.revokeObjectURL(currentImageUrl);
+  async function submit(prefill) {
+    const question = String(
+      prefill ?? input.value
+    ).trim();
 
-      currentImageUrl = null;
-    }
+    if (!question && !selectedFiles.length) return;
 
-    if (elements.imageResult) {
-      elements.imageResult.innerHTML = "";
-    }
+    const files = [...selectedFiles];
 
-    if (elements.imageTools) {
-      elements.imageTools.style.display = "none";
-    }
-  }
+    const visibleQuestion =
+      question || "Please inspect the attached file(s).";
 
-  elements.downloadImage?.addEventListener(
-    "click",
-    () => {
-      if (!currentImageUrl) return;
+    stopSpeaking();
 
-      const link = document.createElement("a");
+    input.value = "";
+    selectedFiles = [];
 
-      link.href = currentImageUrl;
-      link.download = "nicola-tesla-ai-image.png";
+    renderFiles();
 
-      document.body.appendChild(link);
+    welcomeCard?.setAttribute("hidden", "");
 
-      link.click();
-
-      link.remove();
-    }
-  );
-
-  // ==========================================
-  // MAIN SEND FUNCTION
-  // ==========================================
-
-  async function handleSubmit(event) {
-    event?.preventDefault();
-
-    if (isSending) return;
-
-    const question =
-      elements.message?.value.trim() || "";
-
-    if (!question) {
-      setStatus(t("empty"));
-      return;
-    }
-
-    isSending = true;
-
-    elements.send.disabled = true;
-
-    addMessage("user", question);
-
-    conversation.push({
+    history.push({
       role: "user",
-      content: question
+      content: visibleQuestion
     });
 
-    saveHistory();
+    addBubble("user", visibleQuestion, {
+      files: files.map((file) => file.name)
+    });
 
-    elements.message.value = "";
+    send.disabled = true;
+
+    setStatus(t("thinking"));
+
+    const pending = addBubble(
+      "assistant",
+      t("thinking")
+    );
 
     try {
-      let reply = "";
+      const token =
+        await window.NicolaTeslaAuth
+          ?.getIdToken?.()
+          .catch(() => null);
 
-      let sources = [];
+      const headers = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
 
-      if (currentMode === "image") {
-        setStatus(t("generating"));
+      let response;
+      let data;
 
-        reply = await generateImage(question);
-
-        addMessage("assistant", reply);
-
-      } else {
-        setStatus(
-          currentMode === "research"
-            ? t("searching")
-            : t("thinking")
-        );
-
-        const data = await sendChatMessage(question);
-
-        reply = data.reply || data.answer || "";
-
-        sources = Array.isArray(data.sources)
-          ? data.sources
-          : [];
-
-        if (!reply) {
-          throw new Error("The AI returned an empty answer.");
+      // IMAGE CREATION
+      if (activeMode === "image") {
+        if (files.length) {
+          throw new Error(
+            "Image creation currently accepts a text prompt. Remove attachments and try again."
+          );
         }
 
-        addMessage(
-          "assistant",
-          reply,
-          sources
-        );
-
-        conversation.push({
-          role: "assistant",
-          content: reply
+        response = await fetch(api("/api/image"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...headers
+          },
+          body: JSON.stringify({
+            prompt: visibleQuestion,
+            language: language.value
+          })
         });
 
-        saveHistory();
+        data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || `Image request failed (${response.status})`
+          );
+        }
+
+        pending.replaceChildren();
+
+        const image = document.createElement("img");
+
+        image.src = data.image;
+        image.alt = data.prompt || visibleQuestion;
+        image.loading = "lazy";
+
+        image.style.cssText =
+          "display:block;width:100%;max-width:720px;border-radius:14px;margin:8px 0";
+
+        pending.appendChild(image);
+
+        const caption = document.createElement("p");
+
+        caption.textContent = "Image generated.";
+
+        pending.appendChild(caption);
+
+        history.push({
+          role: "assistant",
+          content: "Image generated."
+        });
       }
 
-      selectedFiles = [];
+      // DEEP RESEARCH
+      else if (activeMode === "research") {
+        if (files.length) {
+          throw new Error(
+            "Deep Research currently accepts a question without attachments. Use Chat mode to analyse attached files."
+          );
+        }
 
-      updateSelectedFiles();
+        response = await fetch(api("/api/research"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...headers
+          },
+          body: JSON.stringify({
+            question: visibleQuestion,
+            language: language.value
+          })
+        });
+
+        data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || `Research request failed (${response.status})`
+          );
+        }
+
+        pending.replaceChildren();
+
+        const answer = document.createElement("div");
+
+        answer.innerHTML = renderMarkdown(
+          data.answer || "No research answer returned."
+        );
+
+        pending.appendChild(answer);
+
+        addSources(pending, data.sources);
+
+        addSpeakButton(
+          pending,
+          data.answer || ""
+        );
+
+        history.push({
+          role: "assistant",
+          content: data.answer || ""
+        });
+      }
+
+      // NORMAL CHAT AND CODING
+      else {
+        const payload = new FormData();
+
+        const messagesForApi = history
+          .slice(-18)
+          .map((message) => ({ ...message }));
+
+        if (
+          activeMode === "coding" &&
+          messagesForApi.length
+        ) {
+          const last =
+            messagesForApi[messagesForApi.length - 1];
+
+          if (last.role === "user") {
+            last.content =
+              "Please answer in advanced coding mode. " +
+              "Provide complete, runnable code, exact file paths, " +
+              "setup commands, security considerations and testing steps.\n\n" +
+              last.content;
+          }
+        }
+
+        payload.append(
+          "messages",
+          JSON.stringify(messagesForApi)
+        );
+
+        payload.append("language", language.value);
+
+        payload.append(
+          "webSearch",
+          String(webSearch.checked)
+        );
+
+        files.forEach((file) => {
+          payload.append("files", file, file.name);
+        });
+
+        response = await fetch(api("/api/chat"), {
+          method: "POST",
+          headers,
+          body: payload
+        });
+
+        data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || `Request failed (${response.status})`
+          );
+        }
+
+        pending.replaceChildren();
+
+        addImages(pending, data.images);
+
+        const answer = document.createElement("div");
+
+        answer.innerHTML = renderMarkdown(
+          data.reply || "No answer returned."
+        );
+
+        pending.appendChild(answer);
+
+        addSources(pending, data.sources);
+
+        addSpeakButton(
+          pending,
+          data.reply || ""
+        );
+
+        history.push({
+          role: "assistant",
+          content: data.reply || ""
+        });
+      }
+
+      saveHistory();
 
       setStatus(t("ready"));
 
     } catch (error) {
-      console.error("NICOLA TESLA AI:", error);
+      pending.textContent =
+        `${t("error")} ${error.message}`;
 
-      addMessage(
-        "assistant",
-        `Error: ${error.message || t("error")}`
-      );
-
-      setStatus(error.message || t("error"));
+      setStatus("Connection problem.");
 
     } finally {
-      isSending = false;
-
-      elements.send.disabled = false;
-
-      elements.message?.focus();
+      send.disabled = false;
+      input.focus();
     }
   }
 
-  elements.composer?.addEventListener(
-    "submit",
-    handleSubmit
-  );
-
-  // ==========================================
-  // VOICE OUTPUT - ELEVENLABS
-  // ==========================================
-
-  async function speakText(text) {
-    if (!text) return;
-
-    if (speechAudio) {
-      speechAudio.pause();
-
-      speechAudio = null;
-    }
-
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/voice`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            text: String(text).slice(0, 5000)
-          })
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("ElevenLabs unavailable.");
-      }
-
-      const blob = await response.blob();
-
-      const audioURL = URL.createObjectURL(blob);
-
-      speechAudio = new Audio(audioURL);
-
-      speechAudio.onended = () => {
-        URL.revokeObjectURL(audioURL);
-
-        speechAudio = null;
-      };
-
-      await speechAudio.play();
-
-    } catch (error) {
-      console.warn("ElevenLabs fallback:", error);
-
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-
-        const utterance =
-          new SpeechSynthesisUtterance(text);
-
-        utterance.lang =
-          elements.language?.value || "en";
-
-        window.speechSynthesis.speak(utterance);
-      } else {
-        setStatus(t("voice"));
-      }
-    }
-  }
-
-  elements.voiceButton?.addEventListener(
-    "click",
-    () => {
-      const lastAssistant = [...conversation]
-        .reverse()
-        .find(item => item.role === "assistant");
-
-      if (lastAssistant) {
-        speakText(lastAssistant.content);
-      } else {
-        setStatus("There is no AI answer to read yet.");
-      }
-    }
-  );
-
-  elements.speakWelcome?.addEventListener(
-    "click",
-    () => {
-      speakText(t("welcome"));
-    }
-  );
-
-  // ==========================================
   // MICROPHONE INPUT
-  // ==========================================
-
-  function setupMicrophone() {
+  function startVoiceInput() {
     const SpeechRecognition =
       window.SpeechRecognition ||
       window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      elements.micButton?.addEventListener(
-        "click",
-        () => setStatus(t("noSpeech"))
-      );
+      setStatus(t("micUnavailable"));
+      return;
+    }
 
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
       return;
     }
 
     recognition = new SpeechRecognition();
 
-    recognition.continuous = false;
-
-    recognition.interimResults = true;
-
-    recognition.lang =
-      elements.language?.value || "en";
-
-    recognition.onstart = () => {
-      setStatus("Listening...");
+    const speechLanguages = {
+      en: "en-GB",
+      el: "el-GR",
+      it: "it-IT",
+      es: "es-ES",
+      ru: "ru-RU",
+      uk: "uk-UA",
+      zh: "zh-CN"
     };
 
-    recognition.onresult = event => {
-      let text = "";
+    recognition.lang =
+      speechLanguages[language.value] || "en-GB";
+
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      setStatus(t("listening"));
+    };
+
+    recognition.onresult = (event) => {
+      let transcript = "";
 
       for (
         let i = event.resultIndex;
         i < event.results.length;
-        i++
+        i += 1
       ) {
-        text += event.results[i][0].transcript;
+        transcript += event.results[i][0].transcript;
       }
 
-      elements.message.value = text;
+      input.value = transcript;
     };
 
-    recognition.onerror = event => {
-      setStatus(
-        `Microphone error: ${event.error}`
-      );
+    recognition.onerror = (event) => {
+      setStatus(`Microphone: ${event.error}`);
+      recognition = null;
     };
 
     recognition.onend = () => {
-      if (elements.status?.textContent === "Listening...") {
-        setStatus(t("ready"));
+      recognition = null;
+
+      if (status.textContent === t("listening")) {
+        setStatus(t("stopped"));
       }
     };
 
-    elements.micButton?.addEventListener(
-      "click",
-      () => {
-        recognition.lang =
-          elements.language?.value || "en";
-
-        try {
-          recognition.start();
-        } catch (error) {
-          console.warn("Microphone:", error);
-        }
-      }
-    );
+    recognition.start();
   }
 
-  // ==========================================
+  function stopVoiceInput() {
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
+    }
+  }
+
+  // CONVERSATION CONTROLS
+  function resetConversation() {
+    history = [];
+
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch (_) {}
+
+    chat.replaceChildren();
+
+    welcomeCard?.removeAttribute("hidden");
+
+    setStatus(t("ready"));
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submit();
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submit();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    addFiles(fileInput.files);
+    fileInput.value = "";
+  });
+
+  document.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      setMode(button.dataset.mode);
+    });
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      submit(button.dataset.prompt);
+    });
+  });
+
+  $("#speakWelcome")?.addEventListener("click", () => {
+    speak(
+      language.value === "el"
+        ? "Γεια σας. Είμαι το NICOLA TESLA AI. Καλώς ήρθατε. Πώς μπορώ να βοηθήσω;"
+        : "Hello. I am Nicola Tesla AI. Welcome. How can I help you today?"
+    );
+  });
+
+  $("#micButton")?.addEventListener(
+    "click",
+    startVoiceInput
+  );
+
+  $("#avatarStartMic")?.addEventListener(
+    "click",
+    startVoiceInput
+  );
+
+  $("#avatarStopMic")?.addEventListener(
+    "click",
+    stopVoiceInput
+  );
+
+  $("#newChat")?.addEventListener(
+    "click",
+    resetConversation
+  );
+
+  $("#clearChat")?.addEventListener(
+    "click",
+    resetConversation
+  );
+
+  // SIDEBAR AUTHENTICATION BUTTONS
+  $("#openLoginSide")?.addEventListener("click", () => {
+    $("#openLogin")?.click();
+  });
+
+  $("#openRegisterSide")?.addEventListener("click", () => {
+    $("#openRegister")?.click();
+  });
+
+  $("#logoutSide")?.addEventListener("click", () => {
+    $("#logoutButton")?.click();
+  });
+
   // LANGUAGE
-  // ==========================================
-
-  elements.language?.addEventListener(
-    "change",
-    () => {
-      elements.message.placeholder = t("placeholder");
-
-      setStatus(t("ready"));
-    }
-  );
-
-  // ==========================================
-  // FIREBASE AUTH PANEL
-  // ==========================================
-
-  const authPanel = $("#authPanel");
-
-  $("#openLogin")?.addEventListener(
-    "click",
-    () => authPanel?.classList.add("open")
-  );
-
-  $("#openRegister")?.addEventListener(
-    "click",
-    () => authPanel?.classList.add("open")
-  );
-
-  $("#closeAuth")?.addEventListener(
-    "click",
-    () => authPanel?.classList.remove("open")
-  );
-
-  authPanel?.addEventListener(
-    "click",
-    event => {
-      if (event.target === authPanel) {
-        authPanel.classList.remove("open");
-      }
-    }
-  );
-
-  // Firebase authentication itself remains handled by
-  // the existing firebase-auth.js file.
-
-  // ==========================================
-  // KEYBOARD SHORTCUTS
-  // ==========================================
-
-  elements.message?.addEventListener(
-    "keydown",
-    event => {
-      if (
-        event.key === "Enter" &&
-        !event.shiftKey &&
-        !event.isComposing
-      ) {
-        event.preventDefault();
-
-        elements.composer?.requestSubmit();
-      }
-    }
-  );
-
-  // ==========================================
-  // START APPLICATION
-  // ==========================================
-
-  function initialize() {
-    restoreHistory();
-
-    setupMicrophone();
-
-    setMode("chat");
+  language.addEventListener("change", () => {
+    setMode(activeMode);
 
     setStatus(t("ready"));
 
-    console.log("--------------------------------");
-    console.log("NICOLA TESLA AI");
-    console.log("Application initialized.");
-    console.log("AI Chat: Ready");
-    console.log("Deep Research: Ready");
-    console.log("Advanced Coding: Ready");
-    console.log("Image Creation: Ready");
-    console.log("Firebase integration: Preserved");
-    console.log("--------------------------------");
+    document.querySelectorAll(".speaker").forEach((button) => {
+      button.textContent = t("listen");
+    });
+
+    if (avatarStatus) {
+      avatarStatus.textContent = t("avatar");
+    }
+  });
+
+  // TESLA PORTRAIT FALLBACK
+  // The .p package is avatar data, not a browser renderer.
+  // Keep the original portrait visible until the official
+  // Flexatar renderer and required model assets are installed.
+  if (avatarImage) {
+    avatarImage.addEventListener("error", () => {
+      if (avatarStatus) {
+        avatarStatus.textContent =
+          "Tesla portrait could not be loaded. Check /assets/tesla-avatar.png.";
+      }
+    });
   }
 
-  initialize();
+  if (avatarCanvas && avatarPanel) {
+    avatarCanvas.hidden = true;
+    avatarPanel.classList.remove("avatar-live");
+  }
+
+  if (avatarStatus) {
+    avatarStatus.textContent = t("avatar");
+  }
+
+  // RESTORE CHAT HISTORY
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      history = saved
+        .filter(
+          (item) =>
+            item &&
+            (item.role === "user" || item.role === "assistant") &&
+            typeof item.content === "string"
+        )
+        .slice(-30);
+
+      history.forEach((item) => {
+        addBubble(item.role, item.content);
+      });
+
+      if (history.length) {
+        welcomeCard?.setAttribute("hidden", "");
+      }
+    }
+  } catch (_) {
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch (_) {}
+  }
+
+  renderFiles();
+  setMode("chat");
+  setStatus(t("ready"));
 
 })();
